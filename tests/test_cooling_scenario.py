@@ -15,6 +15,7 @@ from cooling.scenario import (
     THICKNESSES,
     Case,
     all_cases,
+    budget_error,
     build_column,
     doubling_hours,
     dump_summary,
@@ -112,6 +113,26 @@ def test_column_of_a_case_records_its_boundaries_at_zero_plus() -> None:
     assert result.surface_flux[0] == pytest.approx(terms.net_loss, rel=1e-12)
     assert result.surface_flux[0] < -200.0  # the sun of 12:40; measured -239.5 W/m2
     assert result.surface_flux[1] == pytest.approx(column.surface.terms(600.0, result.surface_temperature[1]).net_loss)
+
+
+def test_budget_error_is_scaled_by_the_largest_change_of_the_molasses() -> None:
+    # The molasses gains 5e5 J/m2 in the afternoon and loses nearly all of it at night
+    molasses = np.array([0.0, 5e5, 1e3])
+    gap = np.array([0.0, 1e-4, 2e-4])
+    assert budget_error(gap, np.zeros(3), molasses) == pytest.approx(2e-4 / 5e5)
+    # Heat exchanged with the ground alone: nothing crosses the faces, and the budget closes
+    assert budget_error(np.zeros(3), np.zeros(3), molasses) == 0.0
+    assert budget_error(np.zeros(3), np.zeros(3), np.zeros(3)) == 0.0
+    assert budget_error(gap, np.zeros(3), np.zeros(3)) == float("inf")
+
+
+def test_budget_error_stays_small_where_the_net_change_vanishes() -> None:
+    # In July, the afternoon gain and the night loss of an 11.4 cm layer with an
+    # insulated bottom nearly cancel (mean +0.0008 K after 12 h); scaled by the
+    # net change, the error was 3.3e-8, 800 times that of 10 cm
+    r = run_case(Case("summer", 0.114, path="surface", label="surface only"))
+    assert abs(r.mean_temperature[-1] - r.mean_temperature[0]) < 0.01
+    assert r.budget_error < 1e-9
 
 
 def test_paths() -> None:

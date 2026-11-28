@@ -146,7 +146,7 @@ class CaseResult:
     profile_temperature: np.ndarray
     min_temperature: float  # lowest molasses temperature in the run [K]
     max_temperature: float  # highest [K]
-    budget_error: float  # |change of heat content - heat in| / |heat lost by the molasses|, at the end
+    budget_error: float  # see budget_error()
     surface_terms: dict[str, np.ndarray]  # W/m2 at ``hours`` (empty for the ground path)
 
     def doubling_hours(self, ratio: np.ndarray) -> float | None:
@@ -164,6 +164,32 @@ def doubling_hours(hours: np.ndarray, ratio: np.ndarray) -> float | None:
         return float(hours[0])
     r0, r1 = ratio[i - 1], ratio[i]
     return float(hours[i - 1] + (2.0 - r0) / (r1 - r0) * (hours[i] - hours[i - 1]))
+
+
+def budget_error(change: np.ndarray, heat_in: np.ndarray, molasses_change: np.ndarray) -> float:
+    """Largest gap of the heat budget over the outputs, relative to the largest change of the molasses.
+
+    The gap is |change of the heat content of the column - heat that came in
+    through its faces|. It is scaled by the largest change of the heat
+    content of the molasses since the start, which is not small whenever the
+    molasses exchanges heat: unlike the net change at the end, it does not
+    vanish when the afternoon gain and the night loss cancel, and unlike the
+    heat through the faces, it does not vanish when the molasses exchanges
+    heat with the ground alone.
+
+    Args:
+        change: Change of the heat content of the column since t = 0, per output [J/m2].
+        heat_in: Heat that came in through the faces since t = 0, per output [J/m2].
+        molasses_change: Change of the heat content of the molasses since t = 0, per output [J/m2].
+
+    Returns:
+        The relative gap; 0 if nothing changed at all.
+    """
+    gap = float(np.max(np.abs(np.asarray(change) - np.asarray(heat_in))))
+    scale = float(np.max(np.abs(molasses_change)))
+    if scale == 0.0:
+        return 0.0 if gap == 0.0 else float("inf")
+    return gap / scale
 
 
 def viscosity_ratio(temperature: np.ndarray, start: float) -> np.ndarray:
@@ -215,9 +241,11 @@ def run_case(case: Case) -> CaseResult:
             "shortwave": np.array([r.shortwave for r in rows]),
         }
 
-    change = result.heat_content[-1] - result.heat_content[0]
-    lost = np.sum(column.capacity[cells] * (temp[0] - temp[-1]))
-    budget = abs(change - result.heat_in[-1]) / abs(lost)
+    budget = budget_error(
+        result.heat_content - result.heat_content[0],
+        result.heat_in,
+        (temp - temp[0]) @ column.capacity[cells],
+    )
     return CaseResult(
         case=case,
         hours=hours,
