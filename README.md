@@ -551,12 +551,15 @@ front speed or shape is realistic.
 
 ## Cooling over hours: 1D column
 
-The VOF runs end after 10 minutes, long before cooling can thicken the
-molasses (see [Known limitations](#known-limitations)). Whether it thickened
-over the hours of the rescue (the American Physical Society press release of
-2016 puts forward that cooling after sunset did; quoted in
-[ADR-0001](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/wiki/ADR-0001-Cooling-check-with-a-1D-column))
-is checked with a 1D column
+The VOF runs cover the first 10 minutes, and they cannot tell how much the
+molasses cools even within those: the street is adiabatic, air-side
+convection and radiation are not modelled, and the thermal boundary layers
+are far thinner than the cells (see [Known limitations](#known-limitations)). How
+much it cooled and thickened, on contact with the street and over the hours
+of the rescue (the American Physical Society press release of 2016 puts
+forward that cooling after sunset did; quoted in
+[ADR-0001](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/wiki/ADR-0001-Cooling-check-with-a-1D-column)),
+is therefore checked with a separate 1D column
 (issue #9): a layer of molasses at rest on the street, cooled from above by
 the air and the sky and from below by the street, for 12 h from the
 collapse at 12:40 EST. 15 January 1919, with the air readings of the day, is
@@ -587,18 +590,20 @@ where the shear is largest.
 
 ![Flow-weighted and surface viscosity of layers of 2 cm to 1 m against clock time, 15 January 1919 and 15 July](docs/media/cooling-viscosity.svg)
 
+Flow-weighted viscosity of the base runs:
+
 | Layer | 15 Jan: flow-weighted at 15:40 / 18:40 / 00:40 | doubled at | 15 Jul: at 15:40 / 18:40 / 00:40 | doubled at |
 |-------|-----------------------------------------------|-----------|---------------------------------|-----------|
 | 2 cm  | ×1.60 / ×2.78 / ×4.20 | 16:27 | ×0.44 / ×0.83 / ×1.92 | — |
 | 5 cm  | ×1.47 / ×2.30 / ×3.48 | 17:33 | ×0.58 / ×0.80 / ×1.74 | — |
-| 10 cm | ×1.41 / ×1.73 / ×2.54 | 20:39 | ×0.89 / ×0.85 / ×1.38 | — |
+| 10 cm | ×1.41 / ×1.72 / ×2.55 | 20:39 | ×0.89 / ×0.85 / ×1.38 | — |
 | 20 cm | ×1.31 / ×1.42 / ×1.70 | —     | ×1.12 / ×1.09 / ×1.17 | — |
 | 50 cm | ×1.14 / ×1.19 / ×1.27 | —     | ×1.09 / ×1.11 / ×1.15 | — |
 | 1 m   | ×1.07 / ×1.10 / ×1.14 | —     | ×1.05 / ×1.06 / ×1.09 | — |
 
 | Layers of 50 cm and more            | 15 January 1919        | 15 July                |
 |-------------------------------------|------------------------|------------------------|
-| Bottom, on contact with the street  | 4.1 °C, ×2.15          | 26.3 °C, ×1.61         |
+| Bottom, on contact with the street  | 4.1 °C, ×2.15          | 26.3 °C, ×1.62         |
 | Surface, warmest in the afternoon sun | 19.0 °C              | 58.2 °C                |
 | Surface viscosity doubled at        | 17:17 (sunset 16:35)   | 22:04 (sunset 19:20)   |
 | Surface at 00:40                    | −3.2 °C, ×4.95         | 21.4 °C, ×2.57         |
@@ -609,24 +614,34 @@ where the shear is largest.
   contact take a constant temperature between theirs, weighted by their
   effusivities; the granite at 1 °C takes the bottom of the molasses to
   4.1 °C and doubles its viscosity on contact. This, not the air, is what
-  sets January apart: in July the bottom stiffens by ×1.6.
+  sets January apart: in July the bottom stiffens by ×1.6. Within the
+  10 minutes of the VOF runs, the flow-weighted viscosity of a layer at rest
+  rises to ×1.50 (2 cm) and ×1.31 (5 cm) in January; whether a flowing layer
+  cools as fast, the column does not show.
 - **The sun thins the top in the afternoon, the clear sky stiffens it after
-  sunset.** On a thick layer the surface viscosity doubles 42 min after
+  sunset.** On a thick layer the surface viscosity doubles 43 min after
   sunset in January; in July it doubles too, 2 h 44 min after sunset. The
   thickening of the surface after sunset is not peculiar to winter. (On
   layers of a few centimetres the street cools the top as well, and it
   doubles earlier: 16:06 for 2 cm in January.)
 - **Only thin layers thicken as a whole within the evening.** In January the
   flow-weighted viscosity of 2–5 cm doubles between 16:27 and 17:33, of
-  10 cm by 20:39; layers of 20 cm and more reach ×1.70 at most in 12 h. In July
-  no layer doubles in 12 h. In absolute terms a 5 cm layer reaches about
-  170 Pa s by 00:40 in January and 12 Pa s in July (central μ₀).
-- **The ground is the input that matters.** For 10 cm at 18:40 the
-  flow-weighted viscosity ranges ×1.40–×1.87 over a January ground of −0.5
-  to 5 °C (base ×1.73), and a street of concrete only lowers it by 5 %;
-  every other input moves it by 4 % or less, the convection forms (bulk,
-  McAdams as an upper bound) by less than 1 %. Clouds (0.65) matter most
-  for the surface: ×2.10 instead of ×2.91.
+  10 cm by 20:39; layers of 20 cm and more reach ×1.70 at most in 12 h. In the
+  July base runs no layer doubles in 12 h, but 2 cm comes close (×1.92 at
+  00:40): with the ground at 21 °C instead of 24 °C it doubles at 23:20, with
+  a street of concrete only or of granite only at 00:07 and 00:29, and 5 cm
+  with the ground at 21 °C at 00:29. Whether thin layers double in July
+  depends on the ground assumed. In absolute terms a 5 cm layer reaches about
+  170 Pa s by 00:40 in January and 12 Pa s in July (central μ₀, base runs).
+- **The ground is the input that matters most.** For 10 cm at 18:40 in
+  January the flow-weighted viscosity ranges ×1.40–×1.87 over a ground of
+  −0.5 to 5 °C (base ×1.72), and a street of concrete only lowers it by 5 %;
+  in January every other input moves it by 4 % or less, the convection forms
+  (bulk, McAdams as an upper bound) by less than 1 %. In July the ground
+  moves it by +13 % and −8 % (21 and 26 °C), and the surface inputs matter
+  more: a wind of 4 m/s by +7.5 %, a cloud cover of 0.65 by +6.7 %, McAdams
+  by −4.5 %, the bulk form by −3.1 %. At the surface clouds (0.65) matter
+  most in January (×2.10 instead of ×2.91), the wind in July (4 m/s: +19 %).
 
 ![Flow-weighted and surface viscosity of a 10 cm layer at 18:40 for one changed input at a time](docs/media/cooling-sensitivity.svg)
 
@@ -634,13 +649,21 @@ where the shear is largest.
 
 Limits of the column: the molasses is at rest (no flow, no mixing), the
 ground and the molasses start uniform, the sky is clear and the wind
-steady. B was fitted between 0 and 10 °C: below 0 °C (January surfaces,
-down to −5.1 °C in the base runs) the press release reports a steeper rise,
-so the January ratios there are lower bounds, and the July base runs
-extrapolate B to 19.6–58.2 °C.
-Halving the time step (30 s) or the cells changes the ratios by at most
-0.14 % and the doubling times by 0.2 min; the heat budget of every run
-closes to 2·10⁻¹⁰ of the heat lost by the molasses.
+steady. B fits the factor 3 between 0 and 10 °C of the press release, and
+every run leaves that range (the summary flags each run): below 0 °C
+(January surfaces, down to −5.1 °C in the base runs) the press release
+reports a steeper rise for the molasses it measured, so if that holds here
+the January ratios there are underestimated; the July base runs extrapolate
+B to 19.6–58.2 °C.
+
+Numerical checks over the 12 base runs, the four viscosity measures and
+every 10-min output: halving the time step (30 to 15 s) changes the ratios
+by at most 0.48 % (at the surface in the first 10 min) and by 0.12 % from
+1 h on; cells of half the size, by at most 0.03 %. The doubling times move
+by at most 0.16 min with the time step and 0.06 min with the cells;
+interpolating them between the 10-min outputs puts them off by up to
+0.28 min (against outputs every 30 s). In every run the heat budget closes
+to 1.0·10⁻¹⁰ of the largest change of the heat content of the molasses.
 
 ## Known limitations
 
