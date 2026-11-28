@@ -99,6 +99,21 @@ def test_run_starts_from_rest_and_closes_its_budget(winter_5cm) -> None:
     assert set(r.surface_terms) == {"convection", "longwave", "shortwave"}
 
 
+def test_column_of_a_case_records_its_boundaries_at_zero_plus() -> None:
+    case = Case("winter", 0.05)
+    column = build_column(case)
+    result = column.run(600.0, 30.0)
+    day = DAYS["winter"]
+    expected = contact_temperature(day.molasses_initial, MOLASSES.effusivity, day.ground_initial, GRANITE.effusivity)
+    assert result.interface_temperature[0, -1] == pytest.approx(expected, rel=1e-12)  # 4.11 degC
+    assert result.surface_temperature[0] == day.molasses_initial
+    # The surface already loses (here: gains) heat at t = 0+, at the temperature of the molasses
+    terms = column.surface.terms(0.0, day.molasses_initial)
+    assert result.surface_flux[0] == pytest.approx(terms.net_loss, rel=1e-12)
+    assert result.surface_flux[0] < -200.0  # the sun of 12:40; measured -239.5 W/m2
+    assert result.surface_flux[1] == pytest.approx(column.surface.terms(600.0, result.surface_temperature[1]).net_loss)
+
+
 def test_paths() -> None:
     ground = run_case(Case("summer", 0.02, path="ground"))
     assert ground.budget_error < 1e-9

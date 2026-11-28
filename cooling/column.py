@@ -154,6 +154,18 @@ def graded_widths(
 class ColumnResult:
     """Fields of a column run at the output times.
 
+    The record at t = 0 holds the initial cell temperatures and the boundary
+    values at t = 0+, the limits of the exact solution as t -> 0:
+
+    - a face with a finite coefficient is at the initial temperature of its
+      cell and passes h (T - T_ref), with h and T_ref at that temperature;
+    - a face held at a fixed temperature is at that temperature; its flux is
+      unbounded when the two differ, recorded as +inf or -inf;
+    - each interface is at the contact temperature of two semi-infinite
+      bodies, (e1 T1 + e2 T2) / (e1 + e2) with the effusivities e.
+
+    From the first step on they are the values of the discrete solution.
+
     Attributes:
         times: Output times, starting at 0 [s].
         centres: Cell centres, z up from the bottom of the column [m].
@@ -248,6 +260,13 @@ class Column:
         g = self._half_conductance
         self.face_conductance = 1.0 / (1.0 / g[:-1] + 1.0 / g[1:])  # interior faces [W/m2/K]
         self.initial_temperature = np.array([self.layers[i].initial_temperature for i in self.layer_index])
+        self.contact_temperature = np.array(
+            [
+                (a.material.effusivity * a.initial_temperature + b.material.effusivity * b.initial_temperature)
+                / (a.material.effusivity + b.material.effusivity)
+                for a, b in zip(self.layers[:-1], self.layers[1:], strict=True)
+            ]
+        )  # on each interface at t = 0+ [K]
 
     @staticmethod
     def _coefficients(boundary: Boundary, time: float, t_face: float, g_cell: float) -> tuple[float, float, float]:
@@ -264,6 +283,13 @@ class Column:
         if math.isinf(h):
             return t_ref
         return (g_cell * t_cell + h * t_ref) / (g_cell + h)
+
+    def _initial_face(self, boundary: Boundary, t_cell: float, g_cell: float) -> tuple[float, float]:
+        """Face temperature and outward flux at t = 0+ next to a cell at ``t_cell`` (see ColumnResult)."""
+        h, t_ref, _ = self._coefficients(boundary, 0.0, t_cell, g_cell)
+        if math.isinf(h):
+            return t_ref, 0.0 if t_cell == t_ref else math.copysign(math.inf, t_cell - t_ref)
+        return t_cell, h * (t_cell - t_ref)
 
     def run(self, t_end: float, dt: float, output_times: Sequence[float] = ()) -> ColumnResult:
         """Integrate from t = 0 to ``t_end``.
@@ -290,10 +316,11 @@ class Column:
         temp = self.initial_temperature.copy()
         g = self._half_conductance
         gf = self.face_conductance
-        t_top, t_bot = temp[-1], temp[0]
+        t_top, q_top = self._initial_face(self.surface, temp[-1], g[-1])
+        t_bot, q_bot = self._initial_face(self.bottom, temp[0], g[0])
         time, heat_in = 0.0, 0.0
 
-        records = [self._record(time, temp, t_top, t_bot, 0.0, 0.0, heat_in)]
+        records = [self._record(time, temp, t_top, t_bot, q_top, q_bot, heat_in, self.contact_temperature)]
         ab = np.zeros((3, n))
         ab[0, 1:] = -gf
         ab[2, :-1] = -gf
@@ -356,8 +383,9 @@ class Column:
             heat_in=np.array(fields[7]),
         )
 
-    def _record(self, time, temp, t_top, t_bot, q_top, q_bot, heat_in):
-        g = self._half_conductance
-        below = self._interface_cells
-        t_interface = (g[below] * temp[below] + g[below + 1] * temp[below + 1]) / (g[below] + g[below + 1])
+    def _record(self, time, temp, t_top, t_bot, q_top, q_bot, heat_in, t_interface=None):
+        if t_interface is None:  # through the two half cells in series
+            g = self._half_conductance
+            below = self._interface_cells
+            t_interface = (g[below] * temp[below] + g[below + 1] * temp[below + 1]) / (g[below] + g[below + 1])
         return (time, temp.copy(), t_top, t_interface, q_top, q_bot, float(np.sum(self.capacity * temp)), heat_in)

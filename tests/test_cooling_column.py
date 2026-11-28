@@ -128,6 +128,30 @@ def test_two_half_spaces_in_contact() -> None:
         )
 
 
+def test_record_at_zero_holds_the_boundary_values_at_zero_plus() -> None:
+    # Interface: the contact temperature of the two bodies, not the conductance-weighted
+    # temperature of the two cells next to it (2.9 degC here, against 1.1 degC)
+    two = Column([Layer(ROCK, 2.0, T_COLD), Layer(MOLASSES, 0.5, T_I)], Adiabatic(), Adiabatic()).run(600.0, 30.0)
+    t_c = contact_temperature(T_I, MOLASSES.effusivity, T_COLD, ROCK.effusivity)
+    assert two.interface_temperature[0, 0] == pytest.approx(t_c, rel=1e-12)
+    assert two.surface_flux[0] == 0.0 and two.bottom_flux[0] == 0.0
+    # Finite coefficient: the face is still at its cell and passes h (T - T_ref) at that temperature
+    h = 20.0
+    convective = Column([Layer(MOLASSES, 0.5, T_I)], Convective(h, T_COLD), Adiabatic()).run(600.0, 30.0)
+    assert convective.surface_temperature[0] == T_I
+    assert convective.surface_flux[0] == pytest.approx(h * (T_I - T_COLD), rel=1e-12)
+    sky = 250.0
+    radiating = Column([Layer(MOLASSES, 0.3, T_I)], Radiation(0.95, sky), Adiabatic()).run(600.0, 30.0)
+    assert radiating.surface_flux[0] == pytest.approx(0.95 * SIGMA * (T_I**4 - sky**4), rel=1e-12)
+    # Fixed temperature: the face jumps to it, and the flux is unbounded at t = 0+
+    fixed = Column([Layer(MOLASSES, 0.5, T_I)], FixedTemperature(T_COLD), FixedTemperature(T_I)).run(600.0, 30.0)
+    assert fixed.surface_temperature[0] == T_COLD
+    assert fixed.surface_flux[0] == math.inf and fixed.bottom_flux[0] == 0.0
+    assert np.all(np.isfinite(fixed.surface_flux[1:]))
+    # The budget starts from zero all the same
+    assert two.heat_in[0] == 0.0 and fixed.heat_in[0] == 0.0
+
+
 def test_error_falls_with_the_time_step() -> None:
     def error(dt: float) -> float:
         column = Column([Layer(MOLASSES, 0.5, T_I)], FixedTemperature(T_COLD), Adiabatic())
@@ -204,8 +228,9 @@ def test_round_off_in_the_time_leaves_no_sliver_step() -> None:
     # the end; the last step lands on 1 s instead of leaving that sliver
     result = column.run(1.0, dt=0.1, output_times=[0.3])
     assert result.times.tolist() == [0.0, 0.3, 1.0]
-    assert len(visited) == 10 and max(visited) == 1.0
-    assert np.min(np.diff(sorted(visited))) > 0.09
+    steps = sorted(t for t in visited if t > 0.0)  # 0 is the record at t = 0+
+    assert len(steps) == 10 and steps[-1] == 1.0
+    assert np.min(np.diff(steps)) > 0.09
 
 
 def test_layer_and_run_validation() -> None:

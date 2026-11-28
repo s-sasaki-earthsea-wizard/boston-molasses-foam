@@ -19,10 +19,10 @@ Besides the viscosity at the surface and at the ground, two depth averages:
   depth: H^3 / (3 * integral (H - z)^2 / mu dz), z up from the ground. It
   weights the bottom, where the shear is largest.
 
-At t = 0 the contact is given the temperature of two semi-infinite bodies
-brought together, (e_m T_m + e_g T_g) / (e_m + e_g) with the effusivities
-e, which is what the molasses at the ground takes at once; a doubling time
-of 0 means the viscosity there doubles on contact.
+At t = 0 the column records the contact at the temperature of two
+semi-infinite bodies brought together, (e_m T_m + e_g T_g) / (e_m + e_g)
+with the effusivities e, which is what the molasses at the ground takes at
+once; a doubling time of 0 means the viscosity there doubles on contact.
 
 B was fitted between 0 and 10 degC (wiki, Molasses-properties): below 0 degC
 the ratios are lower bounds (the thickening "becomes more extreme"), and the
@@ -39,7 +39,6 @@ from pathlib import Path
 
 import numpy as np
 
-from cooling.analytic import contact_temperature
 from cooling.column import Adiabatic, Column, ColumnResult, Layer
 from cooling.properties import CONCRETE, GRANITE, MOLASSES, MOLASSES_B, MOLASSES_MU0, MOLASSES_T0, andrade_viscosity
 from cooling.sun import cloud_factor
@@ -201,11 +200,7 @@ def run_case(case: Case) -> CaseResult:
     if case.path == "surface":
         contact = temp[:, 0]  # the bottom is insulated: face and cell agree
     else:
-        contact = result.interface_temperature[:, -1].copy()
-        ground = column.layers[-2]
-        contact[0] = contact_temperature(
-            start, MOLASSES.effusivity, ground.initial_temperature, ground.material.effusivity
-        )
+        contact = result.interface_temperature[:, -1]  # at t = 0, the contact temperature of the column
     ratio_cells = viscosity_ratio(temp, start)
     hours = result.times / HOUR
     keep = [int(np.argmin(np.abs(hours - h))) for h in PROFILE_HOURS]
