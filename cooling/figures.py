@@ -118,13 +118,13 @@ def _spread(values: np.ndarray, gap: float, low: float, high: float) -> np.ndarr
     return out
 
 
-def _end_labels(ax, ends: np.ndarray, labels: list[str], log: bool, x: float = 12.0) -> None:
-    """Direct labels right of the line ends, spread so that they do not overlap."""
+def _end_labels(ax, ends: np.ndarray, labels: list[str], log: bool, x: float = 12.0, gap: float = 0.05) -> None:
+    """Direct labels right of the line ends, at least ``gap`` of the axis height apart."""
     _, pp = _pp()
     lo, hi = ax.get_ylim()
     if log:
         ends, lo, hi = np.log10(ends), np.log10(lo), np.log10(hi)
-    pos = _spread(ends, 0.05 * (hi - lo), lo, hi)
+    pos = _spread(ends, gap * (hi - lo), lo, hi)
     for y, text in zip(pos, labels, strict=True):
         ax.annotate(text, (x, 10**y if log else y), xytext=(4, 0), textcoords="offset points", va="center",
                     ha="left", fontsize=7.5, color=pp.INK_SECONDARY, annotation_clip=False)
@@ -267,6 +267,7 @@ def terms_figure(results: list[CaseResult], out: Path, revision: str) -> Path:
     _, pp = _pp()
     fig, axes = _figure("cooling-surface-terms", (pp.FIG_WIDTH, 3.9), 1, 2, sharey=True)
     names = {"convection": "convection", "longwave": "net long-wave", "shortwave": "absorbed sun (gain)"}
+    panels = []
     for j, day in enumerate(DAYS):
         ax = axes[0, j]
         r = _by(results, day=day, thickness=TERMS_THICKNESS, label="base")
@@ -280,13 +281,20 @@ def terms_figure(results: list[CaseResult], out: Path, revision: str) -> Path:
         _sunset(ax, day)
         _clock_axis(ax)
         ax.set_title(DAYS[day].name, loc="left", fontsize=9, color=pp.INK)
+        panels.append((ax, r, flux, net))
+    # Labels once both days are drawn: the panels share the y-axis, and the
+    # spacing of the labels depends on its final range
+    for ax, r, flux, net in panels:
         ends = np.array([flux["convection"][-1], flux["longwave"][-1], net[-1]])
         _end_labels(ax, ends, ["convection", "long-wave", "net"], log=False)
-        k = int(np.argmin(flux["shortwave"]))
-        ax.annotate("sun", (r.hours[k], flux["shortwave"][k]), xytext=(6, -2), textcoords="offset points",
-                    va="top", fontsize=7.5, color=pp.INK_SECONDARY)
+        # Below and right of the rising sun curve, which is empty on both days
+        k = int(np.argmin(np.abs(r.hours - 2.0)))
+        ax.annotate("sun", (r.hours[k], flux["shortwave"][k]), xytext=(5, -5), textcoords="offset points",
+                    ha="left", va="top", fontsize=7.5, color=pp.INK_SECONDARY)
     axes[0, 0].set_ylabel("Heat flux out of the surface [W/m²]\n(negative: into the molasses)")
-    axes[0, 1].legend(loc="upper left", bbox_to_anchor=(1.12, 1.0))
+    # In the lower right of the January panel, which no curve reaches; to the right
+    # of the July panel it would run into the direct labels
+    axes[0, 0].legend(loc="lower right", fontsize=7.5)
     return _save(fig, out, revision, f"Surface heat balance of a {TERMS_THICKNESS * 100:g} cm layer (base case)")
 
 

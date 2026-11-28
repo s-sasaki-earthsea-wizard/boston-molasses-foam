@@ -191,3 +191,33 @@ def test_figures_are_byte_reproducible(tmp_path) -> None:
     assert first == second
     assert b"<dc:date>" not in first
     assert b"abc1234" in first  # the revision of the footer
+
+
+def test_labels_and_legend_of_the_surface_terms_do_not_overlap(tmp_path, monkeypatch) -> None:
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from cooling import figures
+
+    drawn = []
+    save = figures._save
+
+    def keep(fig, out, revision, title):
+        drawn.append(fig)
+        return save(fig, out, revision, title)
+
+    monkeypatch.setattr(figures, "_save", keep)
+    figures.terms_figure([run_case(Case(day, figures.TERMS_THICKNESS)) for day in DAYS], tmp_path / "t.svg", "")
+    fig = drawn[0]
+    renderer = FigureCanvasAgg(fig).get_renderer()
+    boxes = []
+    for ax in fig.axes:
+        labels = [(t.get_text(), t.get_window_extent(renderer)) for t in ax.texts if t.get_text() != "sunset"]
+        bottom = ax.get_window_extent(renderer).y0
+        assert all(box.y0 > bottom for _, box in labels), "a label reaches below the axis"
+        boxes += labels
+        if ax.get_legend() is not None:
+            boxes.append(("legend", ax.get_legend().get_window_extent(renderer)))
+    assert len(boxes) == 9  # three end labels and the sun on each day, one legend
+    for i, (a, box_a) in enumerate(boxes):
+        for b, box_b in boxes[i + 1:]:
+            assert not box_a.overlaps(box_b), f"{a!r} overlaps {b!r}"
