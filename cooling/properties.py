@@ -61,6 +61,7 @@ CONCRETE = Material("concrete", conductivity=1.30, density=2240.0, heat_capacity
 # tests/test_cooling_properties.py keeps the two in step.
 MOLASSES = Material("molasses", conductivity=0.31, density=1430.0, heat_capacity=2050.0)
 MOLASSES_B = 8.5e3  # [K]
+MOLASSES_B_FIT = (273.15, 283.15)  # [K], B fits the factor 3 between 0 and 10 degC of the APS press release
 MOLASSES_T0 = 283.15  # [K], reference temperature of mu0 and initial temperature
 MOLASSES_MU0 = {"low": 20.0, "central": 55.0, "high": 200.0}  # [Pa s] at T0
 

@@ -24,9 +24,14 @@ semi-infinite bodies brought together, (e_m T_m + e_g T_g) / (e_m + e_g)
 with the effusivities e, which is what the molasses at the ground takes at
 once; a doubling time of 0 means the viscosity there doubles on contact.
 
-B was fitted between 0 and 10 degC (wiki, Molasses-properties): below 0 degC
-the ratios are lower bounds (the thickening "becomes more extreme"), and the
-July runs extrapolate it to 24-31 degC.
+B fits the factor 3 between 0 and 10 degC of the APS press release (wiki,
+Molasses-properties), and every run leaves that range: the ratios are taken
+to the start, which in January (11.2 degC) is already above it. Below 0 degC
+the press release reports a steeper rise ("becomes more extreme"); if that
+holds for this molasses, the January ratios there are underestimated, but
+the column gives no bound on them. The July runs extrapolate B to
+15-65 degC. The summary flags each run below and above the range, from the
+temperatures at the outputs.
 """
 
 from __future__ import annotations
@@ -40,7 +45,16 @@ from pathlib import Path
 import numpy as np
 
 from cooling.column import Adiabatic, Column, ColumnResult, Layer
-from cooling.properties import CONCRETE, GRANITE, MOLASSES, MOLASSES_B, MOLASSES_MU0, MOLASSES_T0, andrade_viscosity
+from cooling.properties import (
+    CONCRETE,
+    GRANITE,
+    MOLASSES,
+    MOLASSES_B,
+    MOLASSES_B_FIT,
+    MOLASSES_MU0,
+    MOLASSES_T0,
+    andrade_viscosity,
+)
 from cooling.sun import cloud_factor
 from cooling.surface import BulkConvection, ClearConvection, McAdamsConvection, SurfaceBalance
 from cooling.weather import DAYS
@@ -144,7 +158,7 @@ class CaseResult:
     profile_depth: np.ndarray  # below the free surface [m]
     profile_ratio: np.ndarray  # shape (PROFILE_HOURS, cells)
     profile_temperature: np.ndarray
-    min_temperature: float  # lowest molasses temperature in the run [K]
+    min_temperature: float  # lowest temperature of the molasses at the outputs (cells, surface, contact) [K]
     max_temperature: float  # highest [K]
     budget_error: float  # see budget_error()
     surface_terms: dict[str, np.ndarray]  # W/m2 at ``hours`` (empty for the ground path)
@@ -328,7 +342,8 @@ def summarise(results: list[CaseResult], revision: str = "") -> dict:
             "molasses_start_C": round(DAYS[r.case.day].molasses_initial - 273.15, 2),
             "min_temperature_C": round(r.min_temperature - 273.15, 3),
             "max_temperature_C": round(r.max_temperature - 273.15, 3),
-            "below_fit_range": bool(r.min_temperature < 273.15),
+            "below_fit_range": bool(r.min_temperature < MOLASSES_B_FIT[0]),
+            "above_fit_range": bool(r.max_temperature > MOLASSES_B_FIT[1]),
             "budget_error": float(f"{r.budget_error:.2e}"),
             "doubling_hours": {
                 k: (None if (v := r.doubling_hours(getattr(r, f"ratio_{k}"))) is None else round(v, 3))
@@ -348,6 +363,9 @@ def summarise(results: list[CaseResult], revision: str = "") -> dict:
     return {
         "description": "Cooling column of #9: 12 h from 12:40 EST; viscosity as a ratio to the start (Andrade, B = 8.5e3 K)",
         "revision": revision,
+        "andrade_fit_range_C": [round(t - 273.15, 2) for t in MOLASSES_B_FIT],
+        "fit_range_flags": "below_fit_range / above_fit_range: the molasses (cells, surface, contact) "
+        "left the fit range at an output; the ratios there extrapolate B",
         "duration_h": DURATION / HOUR,
         "time_step_s": TIME_STEP,
         "output_every_s": OUTPUT_EVERY,

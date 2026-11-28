@@ -168,6 +168,9 @@ def test_summary_lists_one_run_per_line_with_its_changes(winter_5cm) -> None:
     assert "series" in loaded["runs"][0]
     assert "series" not in loaded["runs"][1]
     assert loaded["runs"][0]["doubling_hours"]["contact"] == 0.0
+    # Both ends of the Andrade fit are flagged: the winter start (11.2 degC) is above it already
+    assert loaded["andrade_fit_range_C"] == [0.0, 10.0]
+    assert loaded["runs"][0]["below_fit_range"] and loaded["runs"][0]["above_fit_range"]
     assert text.count('\n  {"case"') == 2
 
 
