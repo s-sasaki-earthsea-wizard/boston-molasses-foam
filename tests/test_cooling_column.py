@@ -178,6 +178,36 @@ def test_output_times_are_hit_exactly() -> None:
     assert result.interface_temperature.shape == (4, 0)
 
 
+def test_tiny_and_close_output_times_are_hit() -> None:
+    column = Column([Layer(MOLASSES, 0.1, T_I)], Convective(10.0, T_COLD), Adiabatic())
+    # Times below 1e-9 s used to take no step and fail on the unset fluxes,
+    # and output times closer than 1e-9 s were recorded twice
+    assert column.run(1e-10, dt=1e-11).times.tolist() == [0.0, 1e-10]
+    assert column.run(10.0, dt=1.0, output_times=[1e-10]).times.tolist() == [0.0, 1e-10, 10.0]
+    result = column.run(10.0, dt=1.0, output_times=[5.0, 5.0 + 1e-10])
+    assert result.times.tolist() == [0.0, 5.0, 5.0 + 1e-10, 10.0]
+    assert np.all(np.diff(result.surface_temperature) < 0.0)  # every record is a step further
+    np.testing.assert_allclose(
+        result.heat_content - result.heat_content[0], result.heat_in, rtol=0.0, atol=1e-9 * abs(result.heat_in[-1])
+    )
+
+
+def test_round_off_in_the_time_leaves_no_sliver_step() -> None:
+    class Recording(Convective):
+        def coefficients(self, time: float, boundary_temperature: float) -> tuple[float, float]:
+            visited.add(time)
+            return super().coefficients(time, boundary_temperature)
+
+    visited: set[float] = set()
+    column = Column([Layer(MOLASSES, 0.1, T_I)], Recording(10.0, T_COLD), Adiabatic())
+    # Steps of 0.1 s from 0.3 s reach 0.9999999999999999 s, 1.1e-16 s short of
+    # the end; the last step lands on 1 s instead of leaving that sliver
+    result = column.run(1.0, dt=0.1, output_times=[0.3])
+    assert result.times.tolist() == [0.0, 0.3, 1.0]
+    assert len(visited) == 10 and max(visited) == 1.0
+    assert np.min(np.diff(sorted(visited))) > 0.09
+
+
 def test_layer_and_run_validation() -> None:
     with pytest.raises(ValueError, match="thickness"):
         Layer(MOLASSES, 0.0, T_I)

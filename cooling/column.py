@@ -269,7 +269,10 @@ class Column:
         """Integrate from t = 0 to ``t_end``.
 
         The time step is ``dt`` except where it is shortened to land on an
-        output time.
+        output time; the step that lands on it may also be longer than
+        ``dt`` by a relative 1e-9, so that round-off in the time leaves no
+        sliver step. Every output time is reached, however close it is to
+        the one before.
 
         Args:
             t_end: End time [s].
@@ -299,9 +302,13 @@ class Column:
         diag_conduction[1:] += gf
 
         for stop in stops:
-            while time < stop - 1e-9 * max(1.0, stop):
-                step = min(dt, stop - time)
-                new_time = time + step if stop - time > dt else stop
+            while time < stop:
+                if stop - time <= dt * (1.0 + 1e-9):
+                    step, new_time = stop - time, stop
+                else:
+                    step, new_time = dt, time + dt
+                    if not new_time > time:
+                        raise ValueError(f"time step {dt} s is below the resolution of the time {time} s")
                 storage = self.capacity / step
                 solved = None
                 for _ in range(self.max_iterations):
