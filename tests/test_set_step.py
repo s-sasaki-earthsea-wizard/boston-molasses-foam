@@ -78,7 +78,7 @@ def test_ground_can_be_switched_back(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("env", [{"GROUND": "rock"}, {"GROUND": "granite", "GROUND_T": "-3"},
-                                 {"SET_DOMAIN": "maybe"}])
+                                 {"SET_DOMAIN": "maybe"}, {"MESH_REFINE": "0.3"}, {"END_TIME": "abc"}])
 def test_invalid_settings_change_nothing(tmp_path: Path, env: dict[str, str]) -> None:
     _copy_inputs(tmp_path)
     before = _snapshot(tmp_path)
@@ -97,6 +97,18 @@ def test_without_domain_leaves_mesh_and_run_time(tmp_path: Path) -> None:
         assert after[name] == before[name]
     assert after["constant/transportProperties"] != before["constant/transportProperties"]
     assert _bottom(tmp_path)[0] == "fixedValue"
+
+
+def test_without_domain_ignores_the_domain_settings_and_files(tmp_path: Path) -> None:
+    """SET_DOMAIN=no neither checks MESH_REFINE, END_TIME, WRITE_INTERVAL nor needs blockMeshDict, controlDict."""
+    _copy_inputs(tmp_path)
+    for name in ("system/blockMeshDict", "system/controlDict"):
+        (tmp_path / name).unlink()
+    result = _run(tmp_path, 5, SET_DOMAIN="no", GROUND="granite", MESH_REFINE="0.3", END_TIME="abc",
+                  WRITE_INTERVAL="-1")
+    assert result.returncode == 0, result.stderr
+    assert _bottom(tmp_path)[0] == "fixedValue"
+    assert not (tmp_path / "system/blockMeshDict").exists() and not (tmp_path / "system/controlDict").exists()
 
 
 def test_old_case_without_bottom_value_fails_cleanly(tmp_path: Path) -> None:

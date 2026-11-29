@@ -15,7 +15,7 @@
 #   GROUND_T, default 274.15 K). SET_DOMAIN=no leaves blockMeshDict and
 #   controlDict alone, for cases with a domain of their own (the rest layer
 #   of verification/); MESH_REFINE, END_TIME and WRITE_INTERVAL are then
-#   ignored.
+#   ignored and not checked, and the two files need not exist.
 #
 # Sets the liquid properties and model switches in constant/transportProperties,
 # the initial liquid temperature (liquidT) in system/setFieldsDict, the bottom
@@ -83,15 +83,24 @@ if [[ ! "${SET_DOMAIN}" =~ ^(yes|no)$ ]]; then
     echo "Error: SET_DOMAIN must be yes or no (got '${SET_DOMAIN}')" >&2
     exit 1
 fi
+# With SET_DOMAIN=no the case keeps its own domain: MESH_REFINE, END_TIME,
+# WRITE_INTERVAL, blockMeshDict and controlDict are not used, so not checked
+if [[ "${SET_DOMAIN}" == yes ]]; then
+    NUMBERS=(MESH_REFINE END_TIME WRITE_INTERVAL GROUND_T)
+    INPUT_FILES=("${TP}" "${SFD}" "${BMD}" "${CD}" "${TF}")
+else
+    NUMBERS=(GROUND_T)
+    INPUT_FILES=("${TP}" "${SFD}" "${TF}")
+fi
 number_re='^[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?$'
-for name in MESH_REFINE END_TIME WRITE_INTERVAL GROUND_T; do
+for name in "${NUMBERS[@]}"; do
     value="${!name:-1}"
     if [[ ! "${value}" =~ ${number_re} ]] || awk -v v="${value}" 'BEGIN { exit !(v <= 0) }'; then
         echo "Error: ${name} must be a positive number (got '${value}')" >&2
         exit 1
     fi
 done
-for f in "${TP}" "${SFD}" "${BMD}" "${CD}" "${TF}"; do
+for f in "${INPUT_FILES[@]}"; do
     if [[ ! -f "${f}" ]]; then
         echo "Error: ${f} not found" >&2
         exit 1
@@ -252,7 +261,8 @@ scale_cells() {
         print i
     }'
 }
-if ! CELLS_X="$(scale_cells "${BASE_CELLS_X}")" || ! CELLS_Y="$(scale_cells "${BASE_CELLS_Y}")"; then
+if [[ "${SET_DOMAIN}" == yes ]] \
+    && { ! CELLS_X="$(scale_cells "${BASE_CELLS_X}")" || ! CELLS_Y="$(scale_cells "${BASE_CELLS_Y}")"; }; then
     echo "Error: MESH_REFINE=${MESH_REFINE} does not give whole cell numbers" \
          "(${BASE_CELLS_X} x ${BASE_CELLS_Y} cells)" >&2
     exit 1
@@ -357,9 +367,11 @@ WORK_TF="$(mktemp "${TMPDIR:-/tmp}/T.XXXXXX")"
 trap 'for w in "${WORK}" "${WORK_SFD}" "${WORK_BMD}" "${WORK_CD}" "${WORK_TF}"; do rm -f "${w}" "${w}.new"; done' EXIT
 cp "${TP}" "${WORK}"
 cp "${SFD}" "${WORK_SFD}"
-cp "${BMD}" "${WORK_BMD}"
-cp "${CD}" "${WORK_CD}"
 cp "${TF}" "${WORK_TF}"
+if [[ "${SET_DOMAIN}" == yes ]]; then
+    cp "${BMD}" "${WORK_BMD}"
+    cp "${CD}" "${WORK_CD}"
+fi
 
 TARGET="${TP}"
 set_entry "${WORK}" activeStep                            "${STEP}"
