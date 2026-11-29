@@ -266,9 +266,9 @@ Step 5 the same way, with `make run-step5`.
 `central`).
 
 `set_step.sh` edits entries of `constant/transportProperties`,
-`system/setFieldsDict`, `system/blockMeshDict` and `system/controlDict` in
-place, keeps comments, fails without touching any file if an entry is
-missing, and writes a file only when it changes.
+`system/setFieldsDict`, `0.orig/T`, `system/blockMeshDict` and
+`system/controlDict` in place, keeps comments, fails without touching any
+file if an entry is missing, and writes a file only when it changes.
 
 ### Molasses property sources
 
@@ -705,11 +705,15 @@ which barely exchanges heat with it.
 The verification case is a flat layer of molasses, about 0.6 m deep under
 air, at rest on that bottom: one column of cells
 (`verification/rest-layer/`, 0.5 m wide, closed sides) with the numerics of
-`case/` and the Step 5 molasses. The first cell is `REST_DY1`; the cells
-grow by 1.2 up to 0.05 m, the first cell of Step 5. `post/rest_layer.py`
-compares the lower half of the layer (the upper half also loses heat to the
-air) with the 1D column on the same cells (same fixed bottom, time step
-`maxDeltaT` = 0.05 s) and with the erfc solution of a half-space.
+`case/` and the Step 5 molasses. The first cell is `REST_DY1` (at most
+0.05 m); the cells grow by 1.2 up to 0.05 m, the first cell of Step 5, and
+the surface goes to the nearest face of the uniform cells above them.
+`post/rest_layer.py` compares the lower half of the layer (the upper half
+also loses heat to the air) with the 1D column on the same cells (same fixed
+bottom, time step `maxDeltaT` = 0.05 s) and with the erfc solution of a
+half-space. `scripts/prepare_rest_case.sh` records the ground (`GROUND`,
+`GROUND_T`) in the case; the figure states it, and `post/rest_layer.py`
+checks that it gives the temperature of the bottom.
 
 ```bash
 make rest-study     # first cells 0.5, 1, 2 and 50 mm in case-rest-dy*, 7-8 s CPU each
