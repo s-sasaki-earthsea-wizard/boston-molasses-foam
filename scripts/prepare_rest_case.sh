@@ -8,10 +8,13 @@
 #
 #   DST       case directory to write (created; its results are left alone)
 #   VARIANT   molasses viscosity: low, central (default) or high
-#   REST_DY1  height of the first cell at the bottom [m] (default 1e-3)
-#   REST_DEPTH  depth of the layer [m] (default 0.6), moved to a cell face
+#   REST_DY1  height of the first cell at the bottom [m] (default 1e-3, at
+#             most 0.05, the cell size away from the bottom)
+#   REST_DEPTH  depth of the layer [m] (default 0.6, below 0.9), moved to the
+#             nearest face of the uniform cells above the graded ones
 #   END_TIME, WRITE_INTERVAL  run time and output interval [s] (600, 10)
-#   GROUND, GROUND_T  bottom of T, as in set_step.sh (default granite)
+#   GROUND, GROUND_T  bottom of T, as in set_step.sh (default granite at
+#             274.15 K), recorded in DST/GROUND for post/rest_layer.py
 #
 # The case is verification/rest-layer/ (one column of cells, a layer under
 # air, closed sides) with the numerics of case/ (fvSchemes, fvSolution,
@@ -27,7 +30,7 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 TEMPLATE="${ROOT_DIR}/verification/rest-layer"
 
 usage() {
-    sed -n '3,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -41,6 +44,7 @@ REST_DEPTH="${REST_DEPTH:-0.6}"
 END_TIME="${END_TIME:-600}"
 WRITE_INTERVAL="${WRITE_INTERVAL:-10}"
 GROUND="${GROUND:-granite}"
+GROUND_T="${GROUND_T:-274.15}"  # the default of set_step.sh
 
 # Column height, cell size away from the bottom and growth ratio near it
 HEIGHT=1
@@ -59,24 +63,43 @@ if awk -v d="${REST_DEPTH}" -v h="${HEIGHT}" 'BEGIN { exit !(d >= 0.9 * h) }'; t
     echo "Error: REST_DEPTH must be below $(awk -v h="${HEIGHT}" 'BEGIN { print 0.9 * h }') m (got ${REST_DEPTH})" >&2
     exit 1
 fi
+if awk -v d="${REST_DY1}" -v b="${DY_BULK}" 'BEGIN { exit !(d > b) }'; then
+    echo "Error: REST_DY1 must not exceed ${DY_BULK} m, the cell size away from the bottom (got ${REST_DY1})" >&2
+    exit 1
+fi
 if [[ -d "${DST}" && ! -d "${DST}/system" && -n "$(ls -A "${DST}")" ]]; then
     echo "Error: '${DST}' exists and is not a case directory" >&2
     exit 1
 fi
 
 # Graded section: n cells from REST_DY1 growing by GROWTH while below DY_BULK;
-# then uniform cells to HEIGHT. The surface of the layer goes to the face
-# nearest REST_DEPTH.
-read -r N_A L_A RATIO_A N_B DEPTH < <(awk -v dy1="${REST_DY1}" -v dyb="${DY_BULK}" -v r="${GROWTH}" \
+# then uniform cells to HEIGHT (all uniform when REST_DY1 is DY_BULK). The
+# surface of the layer goes to the face of the uniform cells nearest
+# REST_DEPTH, k cells above the graded ones; it needs 1 <= k <= nb - 1 (one
+# uniform cell of liquid at least, one cell of air at least).
+read -r N_A L_A RATIO_A N_B DY_U K DEPTH < <(awk -v dy1="${REST_DY1}" -v dyb="${DY_BULK}" -v r="${GROWTH}" \
     -v h="${HEIGHT}" -v d="${REST_DEPTH}" 'BEGIN {
         n = 0; la = 0; w = dy1
         while (w < dyb * (1 - 1e-12)) { la += w; w *= r; n++ }
         if (n == 0) { nb = int(h / dy1 + 0.5); dyu = h / nb; la = 0 }
         else { nb = int((h - la) / dyb + 0.5); dyu = (h - la) / nb }
-        k = int((d - la) / dyu + 0.5)
-        if (k < 1) k = 1
-        printf "%d %.12g %.12g %d %.12g\n", n, la, (n > 0 ? r ^ (n - 1) : 1), nb, la + k * dyu
+        x = (d - la) / dyu + 0.5
+        k = (x < 0 ? -1 : int(x))
+        printf "%d %.12g %.12g %d %.12g %d %.12g\n", n, la, (n > 0 ? r ^ (n - 1) : 1), nb, dyu, k, la + k * dyu
     }')
+if [[ "${K}" -lt 1 ]]; then
+    read -r MIN_DEPTH GRADED < <(awk -v la="${L_A}" -v u="${DY_U}" 'BEGIN { printf "%.6g %.4g\n", la + 0.5 * u, la }')
+    echo "Error: REST_DEPTH must be at least ${MIN_DEPTH} m with REST_DY1=${REST_DY1}: the surface goes to a" \
+         "face of the uniform cells, one cell at least above the graded ones, which end at ${GRADED} m" \
+         "(got ${REST_DEPTH})" >&2
+    exit 1
+fi
+# Not reached with the bounds above (REST_DY1 <= DY_BULK, REST_DEPTH < 0.9 HEIGHT);
+# kept for other values of HEIGHT and DY_BULK
+if [[ "${K}" -gt $((N_B - 1)) ]]; then
+    echo "Error: REST_DEPTH=${REST_DEPTH} leaves no cell of air above the layer (surface at ${DEPTH} m)" >&2
+    exit 1
+fi
 if [[ "${N_A}" -eq 0 ]]; then
     CELLS_Y="${N_B}"
     GRADING_Y=1
@@ -129,7 +152,15 @@ set_key "${DST}/system/setFieldsDict" layerDepth "${DEPTH}"
 set_key "${DST}/system/controlDict" endTime "${END_TIME}"
 set_key "${DST}/system/controlDict" writeInterval "${WRITE_INTERVAL}"
 
-GROUND="${GROUND}" SET_DOMAIN=no bash "${SCRIPT_DIR}/set_step.sh" 5 "${DST}" "${VARIANT}"
+GROUND="${GROUND}" GROUND_T="${GROUND_T}" SET_DOMAIN=no bash "${SCRIPT_DIR}/set_step.sh" 5 "${DST}" "${VARIANT}"
+
+# Ground under the layer, for the outputs of post/rest_layer.py (0.orig/T
+# holds only the contact temperature)
+if [[ "${GROUND}" == none ]]; then
+    echo none > "${DST}/GROUND"
+else
+    echo "${GROUND} ${GROUND_T}" > "${DST}/GROUND"
+fi
 
 # Stamps of make/case.mk: the copied inputs keep their timestamps, which can
 # be older than a mesh or 0/ made from other inputs

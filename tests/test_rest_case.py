@@ -70,6 +70,42 @@ def test_layer_surface_lies_on_a_face(tmp_path: Path) -> None:
     assert depth == pytest.approx(0.6, abs=0.05)
 
 
+def test_shallowest_layer_is_one_uniform_cell_above_the_graded_ones(tmp_path: Path) -> None:
+    assert _prepare(tmp_path / "rest", REST_DY1="1e-3", REST_DEPTH="0.296").returncode == 0
+    depth = float(read_entry((tmp_path / "rest/system/setFieldsDict").read_text(), "layerDepth"))
+    widths = np.diff(_faces(tmp_path / "rest"))
+    graded = int(np.argmax(np.isclose(widths, widths[-1], rtol=1e-9)))  # index of the first uniform cell
+    assert graded == 22
+    # The top of the first uniform cell, not the end of the graded cells (0.271 m)
+    assert depth == pytest.approx(widths[: graded + 1].sum(), rel=1e-9)
+
+
+def test_domain_settings_of_the_steps_are_ignored(tmp_path: Path) -> None:
+    """MESH_REFINE and the like of make run-stepN in the environment do not reach the rest layer."""
+    result = _prepare(tmp_path / "rest", MESH_REFINE="0.3")
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(("env", "record", "ground_t"), [
+    ({}, "granite 274.15", 274.15),
+    ({"GROUND_T": "272.65"}, "granite 272.65", 272.65),
+    ({"GROUND_T": ""}, "granite 274.15", 274.15),  # make passes an empty GROUND_T by default
+])
+def test_ground_is_recorded(tmp_path: Path, env: dict[str, str], record: str, ground_t: float) -> None:
+    case = tmp_path / "rest"
+    assert _prepare(case, **env).returncode == 0
+    assert (case / "GROUND").read_text() == record + "\n"
+    bottom = re.search(r"bottom\s*\{([^}]*)\}", (case / "0.orig/T").read_text()).group(1)
+    value = float(re.search(r"value\s+uniform\s+(\S+);", bottom).group(1))
+    assert value == pytest.approx(contact_temperature(MOLASSES_T0, MOLASSES.effusivity, ground_t,
+                                                      GRANITE.effusivity), abs=1e-4)
+
+
+def test_adiabatic_ground_is_recorded_as_none(tmp_path: Path) -> None:
+    assert _prepare(tmp_path / "rest", GROUND="none").returncode == 0
+    assert (tmp_path / "rest/GROUND").read_text() == "none\n"
+
+
 def test_molasses_on_granite_with_one_final_pressure_iteration(tmp_path: Path) -> None:
     case = tmp_path / "rest"
     assert _prepare(case, "high").returncode == 0
@@ -104,3 +140,19 @@ def test_invalid_settings_fail(tmp_path: Path, env: dict[str, str]) -> None:
     result = _prepare(tmp_path / "rest", **env)
     assert result.returncode != 0
     assert "Error" in result.stderr
+
+
+@pytest.mark.parametrize(("env", "message"), [
+    ({"REST_DY1": "3"}, "REST_DY1 must not exceed 0.05 m"),  # gave cellsY 0 and layerDepth inf
+    ({"REST_DY1": "0.0500001"}, "REST_DY1 must not exceed 0.05 m"),
+    ({"REST_DY1": "0.25", "REST_DEPTH": "0.89"}, "REST_DY1 must not exceed 0.05 m"),  # gave no air
+    ({"REST_DY1": "1e-3", "REST_DEPTH": "0.1"}, "REST_DEPTH must be at least 0.29533 m"),  # gave 0.32 m
+    ({"REST_DY1": "1e-3", "REST_DEPTH": "0.29"}, "REST_DEPTH must be at least 0.29533 m"),
+    ({"REST_DY1": "0.05", "REST_DEPTH": "0.01"}, "REST_DEPTH must be at least 0.025 m"),  # gave no liquid
+])
+def test_mesh_without_liquid_or_air_is_refused(tmp_path: Path, env: dict[str, str], message: str) -> None:
+    """Refused before anything is written, instead of a mesh or a depth other than asked for."""
+    result = _prepare(tmp_path / "rest", **env)
+    assert result.returncode != 0
+    assert message in result.stderr
+    assert not (tmp_path / "rest").exists()
