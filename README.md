@@ -47,6 +47,10 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `readme-fronts` | Plot the fronts of the finished reference runs to `docs/media/fronts-step4.svg` |
 | `readme-step5`  | Plot the Step 5 fronts and depth profiles of finished runs to `docs/media/*-step5.svg` |
 | `cooling-runs`  | Run the 1D cooling column (#9); summary to `docs/cooling/summary.json`, figures to `docs/media/cooling-*.svg` (host: uv) |
+| `run-rest`      | A flat molasses layer at rest on granite in `REST_DIR`, first cell `REST_DY1` (see [the rest layer](#heat-exchange-with-the-ground-a-layer-at-rest)) |
+| `rest-study`    | `run-rest` for the first cells `REST_DY1S` (0.5, 1, 2 and 50 mm) in `case-rest-dy*` |
+| `rest-check`    | Compare the rest layers `REST_DIRS` with erfc and the 1D column on the same cells (host: uv) |
+| `readme-rest`   | `rest-check` of the `rest-study` runs to `docs/verification/rest-layer.json` and `docs/media/rest-layer.svg` |
 | `clean`         | Remove time directories, solver logs, `postProcessing/`              |
 | `clean-all`     | `clean` + mesh, `0/`, `build/` and wmake objects                     |
 | `test`          | Tests of `post/`, `cooling/` and `scripts/` (host: uv + pytest; no OpenFOAM) |
@@ -68,6 +72,12 @@ make run-step4 CASE_DIR=case-step4
 `MESH_REFINE` (multiplies the cell numbers of the step's mesh, e.g. `2` or
 `0.5`; the grading keeps its shape) and `END_TIME` / `WRITE_INTERVAL`
 (override the step's `endTime` / `writeInterval` in `system/controlDict`).
+`set_step.sh` also reads `GROUND`: `none` (default) keeps the bottom
+adiabatic, `granite` holds it at the contact temperature of the liquid and a
+granite half-space at `GROUND_T` (default 274.15 K); see
+[the rest layer](#heat-exchange-with-the-ground-a-layer-at-rest). A case
+copied before `0.orig/T` had a `value` entry on its bottom is refused; copy
+the inputs again (`scripts/prepare_anim_case.sh case <dir>`).
 
 ### Results on another disk
 
@@ -104,14 +114,16 @@ services:
 │   ├── solver.mk            # build-solver
 │   ├── case.mk              # mesh, init, run-step1..5
 │   ├── post.mk              # run-anim, anim, readme-gif, metrics, readme-fronts, readme-step5
-│   └── cooling.mk           # cooling-runs
+│   ├── cooling.mk           # cooling-runs
+│   └── verify.mk            # run-rest, rest-study, rest-check, readme-rest
 ├── docker/
 │   ├── Dockerfile           # opencfd/openfoam-dev:2312 + project overrides
 │   ├── docker-compose.yml   # mounts the project root at /work
 │   └── entrypoint.sh        # replaces /openfoam/run (see notes)
 ├── scripts/
-│   ├── set_step.sh          # switch a case to step 1..5 (properties, liquidT, mesh, run length)
+│   ├── set_step.sh          # switch a case to step 1..5 (properties, liquidT, bottom of T, mesh, run length)
 │   ├── prepare_anim_case.sh # animation case: copy the inputs
+│   ├── prepare_rest_case.sh # rest layer: verification/rest-layer/ with the numerics of case/
 │   └── clean.sh
 ├── post/                    # frames and animations (runs on the host)
 │   ├── foamio.py            # ASCII field reader, uniform or graded grid from cell centres and points
@@ -119,7 +131,9 @@ services:
 │   ├── analytic.py          # Ritter solution with the wall reflection, Huppert's viscous current
 │   ├── plot.py              # panels (flow, temperature, depth, froude), layout
 │   ├── animate.py           # CLI: frames -> mp4 + GIF
-│   └── metrics.py           # CLI: front, volume, bounds of reference runs; front and depth plots
+│   ├── metrics.py           # CLI: front, volume, bounds of reference runs; front and depth plots
+│   ├── rest_layer.py        # CLI: rest layer against the 1D column on the same cells and erfc
+│   └── rest_layer_plot.py   # its figure
 ├── cooling/                 # 1D column: cooling of a liquid layer on the ground over hours (#9)
 │   ├── properties.py        # materials (molasses as in Steps 4-5, granite, concrete), Andrade mu(T)
 │   ├── column.py            # graded finite-volume column, boundary exchange, implicit Euler
@@ -131,6 +145,8 @@ services:
 │   └── figures.py           # SVG figures of the runs
 ├── docs/media/              # README animation and figures
 ├── docs/cooling/            # summary.json of the cooling-column runs
+├── docs/verification/       # rest-layer.json, the comparison of the rest layer
+├── verification/rest-layer/ # flat layer at rest: 0.orig/, blockMeshDict, setFieldsDict
 ├── tests/                   # pytest: post/ on small synthetic cases, mesh and 0/ stamps of the case scripts,
 │                            # cooling/ against closed-form solutions, its heat budget and the scenario runs
 ├── solver/interThermalFoam/
@@ -194,7 +210,8 @@ Liquid block x, y ∈ [0, 12] m at `liquidT` = 293.15 K (Steps 1–3) or
 
 | Patch          | U                             | p_rgh                    | alpha.water                | T                                |
 |----------------|-------------------------------|--------------------------|----------------------------|----------------------------------|
-| `bottom`, `left` (wall) | `fixedValue (0 0 0)` | `fixedFluxPressure`      | `zeroGradient`             | `zeroGradient` (adiabatic)       |
+| `bottom` (wall) | `fixedValue (0 0 0)`          | `fixedFluxPressure`      | `zeroGradient`             | `zeroGradient` (adiabatic); `fixedValue` at the contact temperature with `GROUND=granite` |
+| `left` (wall)   | `fixedValue (0 0 0)`          | `fixedFluxPressure`      | `zeroGradient`             | `zeroGradient` (adiabatic)       |
 | `right`, `top` (open)   | `pressureInletOutletVelocity` | `totalPressure p0 0` | `inletOutlet 0`       | `inletOutlet 277.15`             |
 | `frontAndBack` | `empty`                       | `empty`                  | `empty`                    | `empty`                          |
 
@@ -552,7 +569,7 @@ front speed or shape is realistic.
 ## Cooling over hours: 1D column
 
 The VOF runs cover the first 10 minutes, and they cannot tell how much the
-molasses cools even within those: the street is adiabatic, air-side
+molasses cools even within those: the street is adiabatic in Steps 1–5, air-side
 convection and radiation are not modelled, and the thermal boundary layers
 are far thinner than the cells (see [Known limitations](#known-limitations)). How
 much it cooled and thickened, on contact with the street and over the hours
@@ -665,6 +682,86 @@ interpolating them between the 10-min outputs puts them off by up to
 0.28 min (against outputs every 30 s). In every run the heat budget closes
 to 1.0·10⁻¹⁰ of the largest change of the heat content of the molasses.
 
+## Heat exchange with the ground: a layer at rest
+
+The ground is the next variable of the VOF runs (#7). With `GROUND=granite`,
+`set_step.sh` holds the bottom of `T` at the temperature two semi-infinite
+bodies take at once on contact, weighted by their effusivities
+e = √(k ρ c_p):
+
+```text
+T_c = (e_l T_l + e_g T_g) / (e_l + e_g)
+```
+
+For the molasses at 10 °C (e = 953 J m⁻² K⁻¹ s⁻¹ᐟ²) on granite at 1 °C
+(2,177; the January ground of the 1D column, `GROUND_T`), T_c = 3.74 °C
+(276.8907 K), where mu is 1.97 times mu0. The value holds for the granite
+while its conduction length √(a t) (31 mm after 600 s) is small against the
+0.15 m of granite of the column, and for the molasses while √(a t) since
+its arrival (8 mm after 600 s) is small against the depth of the current
+(0.3–0.9 m in Step 5). The patch also lies under the air ahead of the front,
+which barely exchanges heat with it.
+
+The verification case is a flat layer of molasses, about 0.6 m deep under
+air, at rest on that bottom: one column of cells
+(`verification/rest-layer/`, 0.5 m wide, closed sides) with the numerics of
+`case/` and the Step 5 molasses. The first cell is `REST_DY1`; the cells
+grow by 1.2 up to 0.05 m, the first cell of Step 5. `post/rest_layer.py`
+compares the lower half of the layer (the upper half also loses heat to the
+air) with the 1D column on the same cells (same fixed bottom, time step
+`maxDeltaT` = 0.05 s) and with the erfc solution of a half-space.
+
+```bash
+make rest-study     # first cells 0.5, 1, 2 and 50 mm in case-rest-dy*, 7-8 s CPU each
+make readme-rest    # docs/verification/rest-layer.json, docs/media/rest-layer.svg
+```
+
+![Temperature of the cells near the bottom at 60 and 600 s against erfc, and the heat taken from the layer and the stiff layer of the momentum equation over time, against their exact values, for first cells of 0.5, 1, 2 and 50 mm](docs/media/rest-layer.svg)
+
+*Rest layer on granite, runs prepared at 253b474. Heat lost through the
+bottom and the stiff layer seen by the momentum equation are divided by
+their exact values over the erfc profile (1.59 mm at 60 s, 5.02 mm at
+600 s for the stiff layer).*
+
+| First cell | Cells | Heat lost ÷ exact, 60 / 600 s | Bottom flux ÷ exact, 60 / 600 s | Stiff layer, 60 / 600 s [mm] | Largest \|T − erfc\|, 60 / 600 s [K] | Largest \|T − column\|, 10 s; 60–600 s [K] |
+|---|---|---|---|---|---|---|
+| 0.5 mm | 40 | 0.992 / 0.997 | 1.000 / 0.998 | 1.64 / 5.12 | 0.016 / 0.006 | 6.5e-05; 5.4e-06 |
+| 1 mm | 37 | 0.982 / 0.995 | 1.007 / 0.999 | 1.67 / 5.14 | 0.043 / 0.010 | 7.9e-05; 6.6e-06 |
+| 2 mm | 33 | 0.949 / 0.990 | 1.039 / 1.001 | 1.75 / 5.20 | 0.150 / 0.022 | 3.8e-05; 5.5e-06 |
+| 50 mm | 20 | 0.089 / 0.275 | 0.178 / 0.537 | 12.40 / 13.15 | 0.032 / 0.140 | 1.9e-06; 4.1e-06 |
+
+- **The solver conducts through the fixed bottom as the column does.** On
+  the same cells the two agree to 8·10⁻⁵ K at 10 s and to 7·10⁻⁶ K from 60 s
+  on (T is written with 8 digits, i.e. to 10⁻⁵ K); the 10 s difference is
+  the start of the run, where the VOF time step grows from 10⁻³ s. The
+  errors against erfc are those of the cells and the same in both. alpha
+  stays in [0, 1] and the largest speed is 1.6·10⁻⁴ m/s.
+- **The first cell of Step 5 (50 mm) hardly cools.** Its centre lies outside
+  the thermal layer, so its temperature is close to erfc there (the small
+  pointwise error), but it takes 9 % of the heat the half-space loses by
+  60 s and 28 % by 600 s. With 1 mm it takes 98 % and 99.5 %.
+- **On the same cell the momentum equation stiffens too much.** The bottom
+  face carries the viscosity of T_c, and laplacian(muEff, U) applies it over
+  half the first cell from the first instant: a stiff layer
+  Σ d (1 − mu_i / mu_f) of 12.4 mm at 60 s against 1.59 mm. A film of depth h
+  carries about 3 δ / h less: 6.2 % instead of 0.8 % for 0.6 m. A coarse
+  first cell therefore overstates the stiffening of the flow and understates
+  the cooling at once; with 1 mm the stiff layer is 5 % too thick at 60 s and
+  2 % at 600 s.
+- **The last pressure corrector needs one iteration at least on fine cells.**
+  With the `fvSolution` of `case/` it often stops after 0 iterations (its
+  initial residual of 2–7·10⁻⁸ is below the tolerance 10⁻⁷), and on 1 mm cells
+  the flux imbalance it leaves piles up: in a run of the 1 mm layer with that
+  `fvSolution`, alpha reached 1.81 near the bottom after 600 s at rest (1.16
+  with the energy equation off). The rest layer sets `minIter 1` on
+  `p_rghFinal`; `case/` keeps its settings, which produced the Step 1–5
+  results. A bottom-refined Step 5 mesh needs the same and its own check of
+  the alpha bounds.
+
+Not done yet: a spreading run with the ground. It waits for the mesh at the
+bottom and for the air under the current (#6), which sits where the ground
+cools the liquid.
+
 ## Known limitations
 
 - **Interfacial heat transfer is not resolved at Δ = 0.5 m.** The conductive
@@ -675,7 +772,8 @@ to 1.0·10⁻¹⁰ of the largest change of the heat content of the molasses.
   Steps 2–4 verify the code path rather than predict cooling. Step 5 (first
   cell 0.05 m) does not change this: ≤ 0.015 K within 600 s. Cooling-driven thickening (minutes
   to hours) needs resolved thermal boundary layers, air-side convection and
-  much longer runs.
+  much longer runs. At the ground the rest layer puts numbers on it (see
+  [the rest layer](#heat-exchange-with-the-ground-a-layer-at-rest)).
 - **Bottom friction is effectively absent for water.** The bottom is a
   laminar no-slip wall (no turbulence model, wall function, roughness or
   friction law), so the wall shear is μ u₁ / (Δy/2) with the first-cell
