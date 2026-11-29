@@ -213,6 +213,9 @@ class Column:
         growth: Ratio of neighbouring cell widths.
         max_iterations: Iterations per step for boundary coefficients that depend on T_b.
         tolerance: Convergence of the boundary temperatures within a step [K].
+        cell_widths: Cell widths of each layer, bottom to top [m], instead of the
+            graded grid (e.g. the cells of a VOF case); each must add up to the
+            thickness of its layer. dz_min, dz_max and growth are then unused.
     """
 
     def __init__(
@@ -225,9 +228,12 @@ class Column:
         growth: float = 1.1,
         max_iterations: int = 20,
         tolerance: float = 1e-8,
+        cell_widths: Sequence[Sequence[float]] | None = None,
     ) -> None:
         if not layers:
             raise ValueError("a column needs at least one layer")
+        if cell_widths is not None and len(cell_widths) != len(layers):
+            raise ValueError(f"cell_widths needs one list per layer ({len(layers)}, got {len(cell_widths)})")
         self.layers = tuple(layers)
         self.surface = surface
         self.bottom = bottom
@@ -236,14 +242,21 @@ class Column:
 
         widths, index = [], []
         for i, layer in enumerate(self.layers):
-            w = graded_widths(
-                layer.thickness,
-                dz_min,
-                dz_max,
-                growth,
-                refine_bottom=i > 0,
-                refine_top=True,
-            )
+            if cell_widths is None:
+                w = graded_widths(
+                    layer.thickness,
+                    dz_min,
+                    dz_max,
+                    growth,
+                    refine_bottom=i > 0,
+                    refine_top=True,
+                )
+            else:
+                w = np.asarray(cell_widths[i], dtype=float)
+                if w.ndim != 1 or w.size == 0 or not np.all(w > 0.0):
+                    raise ValueError(f"layer {i}: cell widths must be a non-empty list of positive values")
+                if not math.isclose(float(w.sum()), layer.thickness, rel_tol=1e-9):
+                    raise ValueError(f"layer {i}: cell widths add up to {w.sum()} m, not {layer.thickness} m")
             widths.append(w)
             index.append(np.full(w.size, i))
         self.widths = np.concatenate(widths)
