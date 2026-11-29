@@ -364,7 +364,11 @@ WORK_SFD="$(mktemp "${TMPDIR:-/tmp}/setFieldsDict.XXXXXX")"
 WORK_BMD="$(mktemp "${TMPDIR:-/tmp}/blockMeshDict.XXXXXX")"
 WORK_CD="$(mktemp "${TMPDIR:-/tmp}/controlDict.XXXXXX")"
 WORK_TF="$(mktemp "${TMPDIR:-/tmp}/T.XXXXXX")"
-trap 'for w in "${WORK}" "${WORK_SFD}" "${WORK_BMD}" "${WORK_CD}" "${WORK_TF}"; do rm -f "${w}" "${w}.new"; done' EXIT
+remove_work_copies() {
+    local w
+    for w in "${WORK}" "${WORK_SFD}" "${WORK_BMD}" "${WORK_CD}" "${WORK_TF}"; do rm -f "${w}" "${w}.new"; done
+}
+trap remove_work_copies EXIT
 cp "${TP}" "${WORK}"
 cp "${SFD}" "${WORK_SFD}"
 cp "${TF}" "${WORK_TF}"
