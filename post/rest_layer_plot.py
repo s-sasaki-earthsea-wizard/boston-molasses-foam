@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,33 @@ def _label(case: RestCase) -> str:
     return f"first cell {case.widths[0] * 1e3:g} mm"
 
 
+def _check_same_conditions(cases: list[RestCase]) -> None:
+    """One figure compares cells only: the erfc curve and the footer are those of every case.
+
+    Raises:
+        ValueError: If the cases differ in initial or bottom temperature,
+            diffusivity of the liquid, or recorded ground.
+    """
+    ref = cases[0]
+    for case in cases[1:]:
+        for name, a, b in (("initial temperature [K]", ref.initial, case.initial),
+                           ("bottom temperature [K]", ref.bottom, case.bottom),
+                           ("diffusivity of the liquid [m2/s]", ref.liquid.diffusivity, case.liquid.diffusivity)):
+            if not math.isclose(a, b, rel_tol=1e-12):
+                raise ValueError(f"{case.path} and {ref.path} differ in the {name}: {b:g} and {a:g}; "
+                                 "one figure takes cases that differ in their cells only")
+        if (case.ground, case.ground_t) != (ref.ground, ref.ground_t):
+            raise ValueError(f"{case.path} and {ref.path} differ in the recorded ground: "
+                             f"{case.ground} at {case.ground_t} K and {ref.ground} at {ref.ground_t} K")
+
+
+def _footer_ground(case: RestCase) -> str:
+    """Where the bottom temperature comes from, as recorded in the case."""
+    if case.ground is None or case.ground_t is None:
+        return "ground not recorded"
+    return f"contact with {case.ground} at {case.ground_t - KELVIN:g} °C"
+
+
 def plot_profiles(cases: list[RestCase], out: Path) -> None:
     """Write the figure: T against height at PROFILE_TIMES, heat and stiff layer against the exact values."""
     import matplotlib as mpl
@@ -34,8 +62,11 @@ def plot_profiles(cases: list[RestCase], out: Path) -> None:
 
     mpl.rcParams.update(pp._RC)
     mpl.rcParams["svg.hashsalt"] = "rest-layer"
+    if not cases:
+        raise ValueError("no case to plot")
     if len(cases) > len(RAMP):
         raise ValueError(f"at most {len(RAMP)} cases in one figure")
+    _check_same_conditions(cases)
     # Coarse to fine: the lightest step goes to the largest first cell
     by_size = sorted(range(len(cases)), key=lambda i: -cases[i].widths[0])
     style = {i: (RAMP[len(RAMP) - len(cases) + k], MARKERS[k]) for k, i in enumerate(by_size)}
@@ -56,7 +87,7 @@ def plot_profiles(cases: list[RestCase], out: Path) -> None:
             name = next((n for n in time_dirs(case.path) if float(n) == t), None)
             if name is None:
                 raise FileNotFoundError(f"{case.path}: time {t:g} s not written; the figure needs it")
-            temp = read_internal_field(field_path(case.path / name, "T"))[case.order]
+            temp = read_internal_field(field_path(case.path / name, "T"), case.order.size)[case.order]
             # One value per cell, drawn over the height of the cell
             n = int(np.searchsorted(case.y_faces, top)) + 1
             colour, _ = style[i]
@@ -112,7 +143,7 @@ def plot_profiles(cases: list[RestCase], out: Path) -> None:
     bottom = cases[0].bottom - KELVIN
     fig.text(0.01, 0.01,
              f"Molasses layer at rest, {cases[0].initial - KELVIN:g} °C, on a bottom at {bottom:.2f} °C "
-             f"(contact with granite at 1 °C). OpenFOAM v2312, interThermalFoam; runs {runs} prepared at "
+             f"({_footer_ground(cases[0])}). OpenFOAM v2312, interThermalFoam; runs {runs} prepared at "
              f"{', '.join(revisions)}; post/rest_layer.py. Lower half of the layer.",
              color=pp.INK_MUTED, fontsize=6.5, va="bottom", wrap=True)
     fig.tight_layout(rect=(0, 0.035, 1, 0.95))

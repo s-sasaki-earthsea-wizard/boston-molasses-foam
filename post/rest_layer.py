@@ -6,7 +6,9 @@ Usage (from the project root; ``make rest-check`` wraps this):
 Each case is made by ``scripts/prepare_rest_case.sh`` and run by ``make
 run-rest``: one column of cells, a layer at the initial liquid temperature
 on a bottom held at the contact temperature with the ground. It needs the
-cell centres in ``0/C`` and its mesh points.
+cell centres in ``0/C`` and its mesh points. The ground the case was
+prepared with (``GROUND``) labels the outputs; for granite the contact
+temperature in ``0.orig/T`` is checked against it.
 
 The references, on the lower half of the layer only (the upper half also
 exchanges heat with the air):
@@ -34,7 +36,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -42,13 +43,14 @@ from pathlib import Path
 import numpy as np
 from scipy.special import erf
 
-from cooling.analytic import surface_step, surface_step_flux
+from cooling.analytic import contact_temperature, surface_step, surface_step_flux
 from cooling.column import Adiabatic, Column, FixedTemperature, Layer
-from cooling.properties import Material, andrade_viscosity
+from cooling.properties import GRANITE, Material, andrade_viscosity
 from post.foamio import field_path, read_entry, read_internal_field, read_points, read_text, time_dirs
 
 DEFAULT_TIMES = (10.0, 60.0, 120.0, 600.0)  # [s]
-_BOTTOM = re.compile(r"\bbottom\s*\{([^{}]*)\}")
+GROUNDS = {"granite": GRANITE}  # GROUND of scripts/set_step.sh
+CONTACT_DIGITS = 1e-4  # [K] set_step.sh writes the contact temperature with 4 decimals
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,9 @@ class RestCase:
         b: Activation temperature of the Andrade law [K].
         max_dt: maxDeltaT of the run, the time step of the column [s].
         revision: Repository revision the case was prepared at.
+        ground: Ground under the layer (GROUND of set_step.sh), or None if
+            the case does not record it.
+        ground_t: Temperature of the ground [K], or None.
     """
 
     path: Path
@@ -80,6 +85,8 @@ class RestCase:
     b: float
     max_dt: float
     revision: str
+    ground: str | None = None
+    ground_t: float | None = None
 
     @property
     def widths(self) -> np.ndarray:
@@ -127,17 +134,39 @@ class Result:
     depth: float
     bottom: float
     initial: float
+    ground: str | None
+    ground_t: float | None
     rows: list[Row]
 
 
 def _bottom_value(text: str) -> float:
-    match = _BOTTOM.search(text)
-    if not match or not re.search(r"\btype\s+fixedValue\s*;", match.group(1)):
+    """Temperature of the fixedValue bottom of ``0.orig/T`` (comments ignored)."""
+    try:
+        kind = read_entry(text, "type", "bottom")
+    except KeyError:
+        kind = None
+    if kind != "fixedValue":
         raise ValueError("the bottom of 0.orig/T is not a fixedValue (prepare the case with GROUND=granite)")
-    value = re.search(r"\bvalue\s+uniform\s+([^;\s]+)\s*;", match.group(1))
-    if not value:
+    try:
+        value = read_entry(text, "value", "bottom").split()
+    except KeyError:
+        value = []
+    if len(value) != 2 or value[0] != "uniform":
         raise ValueError("the bottom of 0.orig/T has no uniform value")
-    return float(value.group(1))
+    return float(value[1])
+
+
+def _ground(path: Path) -> tuple[str | None, float | None]:
+    """Ground recorded by scripts/prepare_rest_case.sh: ``none`` or ``<ground> <T>``; (None, None) if absent."""
+    record = path / "GROUND"
+    if not record.is_file():
+        return None, None
+    words = record.read_text().split()
+    if words == ["none"]:
+        return "none", None
+    if len(words) != 2 or words[0] not in GROUNDS:
+        raise ValueError(f"{record}: expected 'none' or '<{'|'.join(GROUNDS)}> <temperature>'")
+    return words[0], float(words[1])
 
 
 def read_case(path: Path) -> RestCase:
@@ -157,6 +186,15 @@ def read_case(path: Path) -> RestCase:
     initial = float(read_entry(sfd, "liquidT"))
     if not math.isclose(float(read_entry(tp, "T0", "liquidViscosity")), initial, rel_tol=1e-12):
         raise ValueError(f"{path}: T0 of the viscosity differs from the initial liquid temperature")
+    bottom = _bottom_value(read_text(path / "0.orig" / "T"))
+    ground, ground_t = _ground(path)
+    if ground == "none":
+        raise ValueError(f"{path}: prepared with GROUND=none, but its bottom is a fixedValue")
+    if ground is not None:
+        contact = contact_temperature(initial, liquid.effusivity, ground_t, GROUNDS[ground].effusivity)
+        if abs(contact - bottom) > CONTACT_DIGITS:
+            raise ValueError(f"{path}: the bottom ({bottom} K) is not the contact temperature with {ground} "
+                             f"at {ground_t} K ({contact:.4f} K)")
     rev = path / "REVISION"
     return RestCase(
         path=path,
@@ -165,11 +203,13 @@ def read_case(path: Path) -> RestCase:
         depth=float(read_entry(sfd, "layerDepth")),
         liquid=liquid,
         initial=initial,
-        bottom=_bottom_value(read_text(path / "0.orig" / "T")),
+        bottom=bottom,
         mu0=float(read_entry(tp, "mu0", "liquidViscosity")),
         b=float(read_entry(tp, "B", "liquidViscosity")),
         max_dt=float(read_entry(read_text(path / "system" / "controlDict"), "maxDeltaT")),
         revision=rev.read_text().strip() if rev.is_file() else "unknown",
+        ground=ground,
+        ground_t=ground_t,
     )
 
 
@@ -211,6 +251,8 @@ def compare(case: RestCase, times: tuple[float, ...] = DEFAULT_TIMES) -> Result:
     if not math.isclose(float(widths[:n_liquid].sum()), case.depth, rel_tol=1e-9):
         raise ValueError(f"{case.path}: the surface of the layer ({case.depth} m) is not on a face")
     lower = centres < 0.5 * case.depth
+    if not lower.any():
+        raise ValueError(f"{case.path}: no cell centre in the lower half of the layer ({case.depth} m)")
     column = Column([Layer(case.liquid, case.depth, case.initial)], Adiabatic(), FixedTemperature(case.bottom),
                     cell_widths=[widths[:n_liquid]])
     col = column.run(max(times), dt=case.max_dt, output_times=times)
@@ -220,9 +262,10 @@ def compare(case: RestCase, times: tuple[float, ...] = DEFAULT_TIMES) -> Result:
     rows = []
     for t in times:
         name = written[t]
-        temp = read_internal_field(field_path(case.path / name, "T"))[case.order]
-        alpha = read_internal_field(field_path(case.path / name, "alpha.water"))
-        speed = np.linalg.norm(read_internal_field(field_path(case.path / name, "U")), axis=1)
+        n_cells = case.order.size
+        temp = read_internal_field(field_path(case.path / name, "T"), n_cells)[case.order]
+        alpha = read_internal_field(field_path(case.path / name, "alpha.water"), n_cells)
+        speed = np.linalg.norm(read_internal_field(field_path(case.path / name, "U"), n_cells), axis=1)
         i = int(np.argmin(np.abs(col.times - t)))
         t_col = col.temperature[i]
         exact = surface_step(centres[:n_liquid], t, case.initial, case.bottom, case.liquid.diffusivity)
@@ -255,6 +298,8 @@ def compare(case: RestCase, times: tuple[float, ...] = DEFAULT_TIMES) -> Result:
         depth=case.depth,
         bottom=case.bottom,
         initial=case.initial,
+        ground=case.ground,
+        ground_t=case.ground_t,
         rows=rows,
     )
 
@@ -303,9 +348,11 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     times = tuple(sorted(set(args.times)))
+    errors = (FileNotFoundError, ValueError, KeyError)
     try:
-        results = [compare(read_case(c), times) for c in args.cases]
-    except (FileNotFoundError, ValueError, KeyError) as err:
+        cases = [read_case(c) for c in args.cases]
+        results = [compare(case, times) for case in cases]
+    except errors as err:
         print(f"Error: {err}", file=sys.stderr)
         return 1
     print(table(results))
@@ -323,8 +370,8 @@ def main(argv: list[str] | None = None) -> int:
         from post.rest_layer_plot import plot_profiles
 
         try:
-            plot_profiles([read_case(c) for c in args.cases], args.plot)
-        except FileNotFoundError as err:
+            plot_profiles(cases, args.plot)
+        except errors as err:
             print(f"Error: {err}", file=sys.stderr)
             return 1
     return 0
