@@ -94,3 +94,18 @@ def test_refinement_change_rebuilds_the_mesh(tmp_path: Path) -> None:
     _set_step(case, 5, MESH_REFINE="0.5")
     assert not _up_to_date(case, MESH_STAMP)
     assert not _up_to_date(case, INIT_STAMP)
+
+
+def test_ground_change_reinitialises(tmp_path: Path) -> None:
+    """GROUND changes 0.orig/T, so 0/ is rebuilt; the mesh is kept."""
+    now = time.time()
+    case = tmp_path / "case"
+    _copy_inputs(case)
+    _set_step(case, 5)
+    _set_times(case, now - 200)
+    _fake_build(case, now - 100)
+    assert _up_to_date(case, INIT_STAMP)
+
+    _set_step(case, 5, GROUND="granite")
+    assert _up_to_date(case, MESH_STAMP)
+    assert not _up_to_date(case, INIT_STAMP)

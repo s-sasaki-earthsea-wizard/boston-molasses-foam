@@ -1,0 +1,53 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      T;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Air at 4 degC; the layer (liquidT) is set by system/setFieldsDict. The
+// bottom is set by scripts/set_step.sh (GROUND, granite for this case):
+// fixed at the contact temperature of the liquid and the ground.
+
+dimensions      [0 0 0 1 0 0 0];
+
+internalField   uniform 277.15;
+
+boundaryField
+{
+    bottom
+    {
+        type            fixedValue;
+        value           uniform 276.8907;   // read by fixedValue only
+    }
+
+    top
+    {
+        type            inletOutlet;
+        inletValue      uniform 277.15;
+        value           uniform 277.15;
+    }
+
+    // The column is one cell wide: no flux through its sides
+    sides
+    {
+        type            symmetry;
+    }
+
+    frontAndBack
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

@@ -16,7 +16,9 @@ FoamFile
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // Atmosphere at 4 degC; the liquid block (20 degC) is set by setFieldsDict.
-// Walls are adiabatic.
+// The left wall is adiabatic. The bottom is set by scripts/set_step.sh
+// (GROUND): adiabatic (zeroGradient) by default, or fixed at the contact
+// temperature of the liquid and the ground (fixedValue).
 
 dimensions      [0 0 0 1 0 0 0];
 
@@ -32,6 +34,7 @@ boundaryField
     bottom
     {
         type            zeroGradient;
+        value           uniform 293.15;     // read by fixedValue only
     }
 
     right

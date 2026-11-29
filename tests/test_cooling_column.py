@@ -243,3 +243,42 @@ def test_layer_and_run_validation() -> None:
     column = Column([Layer(MOLASSES, 0.1, T_I)], Adiabatic(), Adiabatic())
     with pytest.raises(ValueError, match="positive"):
         column.run(100.0, dt=0.0)
+
+
+# --- explicit cells ----------------------------------------------------------
+
+
+def test_explicit_cells_reproduce_the_graded_grid() -> None:
+    layers = [Layer(ROCK, 0.3, T_COLD), Layer(MOLASSES, 0.1, T_I)]
+    graded = Column(layers, Convective(10.0, T_COLD), Adiabatic())
+    cells = [graded.widths[graded.layer_index == i] for i in range(2)]
+    explicit = Column(layers, Convective(10.0, T_COLD), Adiabatic(), cell_widths=cells)
+    a = graded.run(600.0, dt=10.0)
+    b = explicit.run(600.0, dt=10.0)
+    np.testing.assert_array_equal(a.temperature, b.temperature)
+    np.testing.assert_array_equal(a.heat_in, b.heat_in)
+
+
+def test_fixed_bottom_on_fine_explicit_cells() -> None:
+    """A bottom held at a step, resolved to 0.5 mm, follows erfc (the rest layer of the VOF)."""
+    widths = np.concatenate([5e-4 * 1.2 ** np.arange(18), np.full(10, 0.01)])
+    depth = float(widths.sum())
+    column = Column([Layer(MOLASSES, depth, T_I)], Adiabatic(), FixedTemperature(T_COLD), cell_widths=[widths])
+    result = column.run(600.0, dt=0.1, output_times=[60.0])
+    # Measured: 0.027 / 0.009 K at 60 / 600 s, the error of the graded cells (it stays
+    # at 0.026 / 0.009 K with dt = 0.025 s); flux +0.06 / -0.18 %
+    for i, (t, atol) in enumerate(zip(result.times[1:], (0.04, 0.015), strict=True), start=1):
+        expected = surface_step(result.centres, t, T_I, T_COLD, MOLASSES.diffusivity)
+        np.testing.assert_allclose(result.temperature[i], expected, atol=atol)
+        q = surface_step_flux(t, T_I, T_COLD, MOLASSES.conductivity, MOLASSES.diffusivity)
+        assert result.bottom_flux[i] == pytest.approx(q, rel=0.005)
+
+
+def test_explicit_cells_are_checked() -> None:
+    layer = Layer(MOLASSES, 0.1, T_I)
+    with pytest.raises(ValueError, match="one list per layer"):
+        Column([layer], Adiabatic(), Adiabatic(), cell_widths=[])
+    with pytest.raises(ValueError, match="add up"):
+        Column([layer], Adiabatic(), Adiabatic(), cell_widths=[[0.05, 0.04]])
+    with pytest.raises(ValueError, match="positive"):
+        Column([layer], Adiabatic(), Adiabatic(), cell_widths=[[0.11, -0.01]])

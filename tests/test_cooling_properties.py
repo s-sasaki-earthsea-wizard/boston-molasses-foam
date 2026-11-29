@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from cooling.properties import (
+    GRANITE,
     MOLASSES,
     MOLASSES_B,
     MOLASSES_MU0,
@@ -34,6 +35,13 @@ def test_molasses_matches_the_vof_case() -> None:
     assert MOLASSES_T0 == _set_step_value("MOLASSES_T0")
     for variant, mu0 in MOLASSES_MU0.items():
         assert mu0 == _set_step_value(f"MOLASSES_MU0_{variant.upper()}")
+
+
+def test_granite_matches_the_vof_case() -> None:
+    """The ground of GROUND=granite in set_step.sh is the column's granite."""
+    assert GRANITE.conductivity == _set_step_value("GRANITE_KAPPA")
+    assert GRANITE.density == _set_step_value("GRANITE_RHO")
+    assert GRANITE.heat_capacity == _set_step_value("GRANITE_CP")
 
 
 def test_derived_properties() -> None:

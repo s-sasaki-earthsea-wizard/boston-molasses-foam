@@ -3,19 +3,25 @@
 # set_step.sh - switch a case to a step
 #
 # Usage:
-#   [MESH_REFINE=r] [END_TIME=t] [WRITE_INTERVAL=dt] \
-#       scripts/set_step.sh <1|2|3|4|5> [CASE_DIR] [VARIANT]
+#   [MESH_REFINE=r] [END_TIME=t] [WRITE_INTERVAL=dt] [GROUND=g] [GROUND_T=T] \
+#   [SET_DOMAIN=yes|no] scripts/set_step.sh <1|2|3|4|5> [CASE_DIR] [VARIANT]
 #
 #   CASE_DIR defaults to case. VARIANT selects the molasses viscosity of
 #   Steps 4-5: low, central (default) or high; Steps 1-3 accept only central.
 #   MESH_REFINE (default 1) multiplies the cell numbers of the step's mesh;
 #   END_TIME and WRITE_INTERVAL override the step's endTime / writeInterval.
+#   GROUND sets the bottom of T: none (default, adiabatic) or granite (fixed
+#   at the contact temperature of the liquid and a granite half-space at
+#   GROUND_T, default 274.15 K). SET_DOMAIN=no leaves blockMeshDict and
+#   controlDict alone, for cases with a domain of their own (the rest layer
+#   of verification/); MESH_REFINE, END_TIME and WRITE_INTERVAL are then
+#   ignored and not checked, and the two files need not exist.
 #
 # Sets the liquid properties and model switches in constant/transportProperties,
-# the initial liquid temperature (liquidT) in system/setFieldsDict, the domain
-# and mesh in system/blockMeshDict, and endTime / writeInterval in
-# system/controlDict. Re-run blockMesh and setFields afterwards when those
-# changed (run-stepN does that).
+# the initial liquid temperature (liquidT) in system/setFieldsDict, the bottom
+# of 0.orig/T, the domain and mesh in system/blockMeshDict, and endTime /
+# writeInterval in system/controlDict. Re-run blockMesh and setFields
+# afterwards when those changed (run-stepN does that).
 #
 # Steps:
 #   1  Isothermal water dam-break         energy off, constant viscosity
@@ -38,7 +44,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 usage() {
-    sed -n '3,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,39p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -48,10 +54,14 @@ STEP="${1:-}"
 CASE_DIR="${2:-${ROOT_DIR}/case}"
 VARIANT="${3:-central}"
 MESH_REFINE="${MESH_REFINE:-1}"
+GROUND="${GROUND:-none}"
+GROUND_T="${GROUND_T:-274.15}"
+SET_DOMAIN="${SET_DOMAIN:-yes}"
 TP="${CASE_DIR}/constant/transportProperties"
 SFD="${CASE_DIR}/system/setFieldsDict"
 BMD="${CASE_DIR}/system/blockMeshDict"
 CD="${CASE_DIR}/system/controlDict"
+TF="${CASE_DIR}/0.orig/T"
 
 if [[ ! "${STEP}" =~ ^[1-5]$ ]]; then
     echo "Error: step must be 1, 2, 3, 4 or 5 (got '${STEP}')" >&2
@@ -65,15 +75,32 @@ if [[ "${STEP}" -lt 4 && "${VARIANT}" != central ]]; then
     echo "Error: the viscosity variant '${VARIANT}' applies to Steps 4-5 only" >&2
     exit 1
 fi
+if [[ ! "${GROUND}" =~ ^(none|granite)$ ]]; then
+    echo "Error: GROUND must be none or granite (got '${GROUND}')" >&2
+    exit 1
+fi
+if [[ ! "${SET_DOMAIN}" =~ ^(yes|no)$ ]]; then
+    echo "Error: SET_DOMAIN must be yes or no (got '${SET_DOMAIN}')" >&2
+    exit 1
+fi
+# With SET_DOMAIN=no the case keeps its own domain: MESH_REFINE, END_TIME,
+# WRITE_INTERVAL, blockMeshDict and controlDict are not used, so not checked
+if [[ "${SET_DOMAIN}" == yes ]]; then
+    NUMBERS=(MESH_REFINE END_TIME WRITE_INTERVAL GROUND_T)
+    INPUT_FILES=("${TP}" "${SFD}" "${BMD}" "${CD}" "${TF}")
+else
+    NUMBERS=(GROUND_T)
+    INPUT_FILES=("${TP}" "${SFD}" "${TF}")
+fi
 number_re='^[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?$'
-for name in MESH_REFINE END_TIME WRITE_INTERVAL; do
+for name in "${NUMBERS[@]}"; do
     value="${!name:-1}"
     if [[ ! "${value}" =~ ${number_re} ]] || awk -v v="${value}" 'BEGIN { exit !(v <= 0) }'; then
         echo "Error: ${name} must be a positive number (got '${value}')" >&2
         exit 1
     fi
 done
-for f in "${TP}" "${SFD}" "${BMD}" "${CD}"; do
+for f in "${INPUT_FILES[@]}"; do
     if [[ ! -f "${f}" ]]; then
         echo "Error: ${f} not found" >&2
         exit 1
@@ -125,6 +152,16 @@ MOLASSES_B=8.5e3      # [K]
 MOLASSES_SIGMA=0.075  # [N/m]
 MOLASSES_T0=283.15    # [K]
 MOLASSES_TINIT=283.15 # [K]
+
+# Ground (GROUND=granite): granite of the 1D cooling column (cooling/
+# properties.py, GRANITE; tests/test_cooling_properties.py keeps the two in
+# step). Diffusivity 1.6e-6 m2/s and effusivity 2,177 J/m2/K/s^0.5 (USGS OFR
+# 88-441, Table 13), so k = 2.754 W/m/K and rho Cp = 1.721 MJ/m3/K; the split
+# into rho and Cp is nominal. Wiki page "Cooling-column inputs", "Ground".
+# Default ground temperature 274.15 K (1 degC), the column's January base.
+GRANITE_KAPPA=2.754   # [W/m/K]
+GRANITE_RHO=2650      # [kg/m3]
+GRANITE_CP=649.5      # [J/kg/K]
 
 case "${STEP}" in
     1)
@@ -190,6 +227,32 @@ esac
 END_TIME="${END_TIME:-${STEP_END_TIME}}"
 WRITE_INTERVAL="${WRITE_INTERVAL:-${STEP_WRITE_INTERVAL}}"
 
+# --- Bottom of T -----------------------------------------------------------------
+# Two semi-infinite bodies brought into contact take at once a constant
+# temperature between theirs, weighted by their effusivities e = sqrt(k rho Cp):
+#   T_c = (e_l T_l + e_g T_g) / (e_l + e_g)
+# It holds for the liquid while the conduction length sqrt(a t) since its
+# arrival stays small against its depth (8 mm after 600 s against a current
+# 0.3-0.9 m deep in Step 5), and for the granite while it stays small against
+# the granite (31 mm after 600 s; the column's granite is 0.15 m thick). The
+# patch also lies under the air ahead of the front, which barely exchanges
+# heat with it (effusivity of air ~6 J/m2/K/s^0.5).
+case "${GROUND}" in
+    none)
+        BOTTOM_TYPE=zeroGradient
+        CONTACT_T=""
+        ;;
+    granite)
+        BOTTOM_TYPE=fixedValue
+        CONTACT_T="$(awk -v k="${KAPPA}" -v r="${RHO}" -v c="${CP}" -v tl="${TINIT}" \
+            -v gk="${GRANITE_KAPPA}" -v gr="${GRANITE_RHO}" -v gc="${GRANITE_CP}" -v tg="${GROUND_T}" \
+            'BEGIN { el = sqrt(k * r * c); eg = sqrt(gk * gr * gc); printf "%.4f", (el * tl + eg * tg) / (el + eg) }')"
+        ;;
+esac
+# value is read by fixedValue only; with GROUND=none it holds the initial
+# liquid temperature, unused
+BOTTOM_VALUE="uniform ${CONTACT_T:-${TINIT}}"
+
 # scale_cells <cells>: cells * MESH_REFINE; fails unless a whole number >= 1
 scale_cells() {
     awk -v n="$1" -v r="${MESH_REFINE}" 'BEGIN {
@@ -198,7 +261,8 @@ scale_cells() {
         print i
     }'
 }
-if ! CELLS_X="$(scale_cells "${BASE_CELLS_X}")" || ! CELLS_Y="$(scale_cells "${BASE_CELLS_Y}")"; then
+if [[ "${SET_DOMAIN}" == yes ]] \
+    && { ! CELLS_X="$(scale_cells "${BASE_CELLS_X}")" || ! CELLS_Y="$(scale_cells "${BASE_CELLS_Y}")"; }; then
     echo "Error: MESH_REFINE=${MESH_REFINE} does not give whole cell numbers" \
          "(${BASE_CELLS_X} x ${BASE_CELLS_Y} cells)" >&2
     exit 1
@@ -299,11 +363,19 @@ WORK="$(mktemp "${TMPDIR:-/tmp}/transportProperties.XXXXXX")"
 WORK_SFD="$(mktemp "${TMPDIR:-/tmp}/setFieldsDict.XXXXXX")"
 WORK_BMD="$(mktemp "${TMPDIR:-/tmp}/blockMeshDict.XXXXXX")"
 WORK_CD="$(mktemp "${TMPDIR:-/tmp}/controlDict.XXXXXX")"
-trap 'for w in "${WORK}" "${WORK_SFD}" "${WORK_BMD}" "${WORK_CD}"; do rm -f "${w}" "${w}.new"; done' EXIT
+WORK_TF="$(mktemp "${TMPDIR:-/tmp}/T.XXXXXX")"
+remove_work_copies() {
+    local w
+    for w in "${WORK}" "${WORK_SFD}" "${WORK_BMD}" "${WORK_CD}" "${WORK_TF}"; do rm -f "${w}" "${w}.new"; done
+}
+trap remove_work_copies EXIT
 cp "${TP}" "${WORK}"
 cp "${SFD}" "${WORK_SFD}"
-cp "${BMD}" "${WORK_BMD}"
-cp "${CD}" "${WORK_CD}"
+cp "${TF}" "${WORK_TF}"
+if [[ "${SET_DOMAIN}" == yes ]]; then
+    cp "${BMD}" "${WORK_BMD}"
+    cp "${CD}" "${WORK_CD}"
+fi
 
 TARGET="${TP}"
 set_entry "${WORK}" activeStep                            "${STEP}"
@@ -322,20 +394,29 @@ set_entry "${WORK}" liquidViscosity/B                     "${B}"
 TARGET="${SFD}"
 set_entry "${WORK_SFD}" liquidT                           "${TINIT}"
 
-TARGET="${BMD}"
-set_entry "${WORK_BMD}" lengthX                           "${LENGTH_X}"
-set_entry "${WORK_BMD}" cellsX                            "${CELLS_X}"
-set_entry "${WORK_BMD}" cellsY                            "${CELLS_Y}"
-set_entry "${WORK_BMD}" gradingY                          "${GRADING_Y}"
+TARGET="${TF}"
+set_entry "${WORK_TF}" boundaryField/bottom/type          "${BOTTOM_TYPE}"
+set_entry "${WORK_TF}" boundaryField/bottom/value         "${BOTTOM_VALUE}"
 
-TARGET="${CD}"
-set_entry "${WORK_CD}" endTime                            "${END_TIME}"
-set_entry "${WORK_CD}" writeInterval                      "${WRITE_INTERVAL}"
+if [[ "${SET_DOMAIN}" == yes ]]; then
+    TARGET="${BMD}"
+    set_entry "${WORK_BMD}" lengthX                       "${LENGTH_X}"
+    set_entry "${WORK_BMD}" cellsX                        "${CELLS_X}"
+    set_entry "${WORK_BMD}" cellsY                        "${CELLS_Y}"
+    set_entry "${WORK_BMD}" gradingY                      "${GRADING_Y}"
+
+    TARGET="${CD}"
+    set_entry "${WORK_CD}" endTime                        "${END_TIME}"
+    set_entry "${WORK_CD}" writeInterval                  "${WRITE_INTERVAL}"
+fi
 
 install_if_changed "${WORK}" "${TP}"
 install_if_changed "${WORK_SFD}" "${SFD}"
-install_if_changed "${WORK_BMD}" "${BMD}"
-install_if_changed "${WORK_CD}" "${CD}"
+install_if_changed "${WORK_TF}" "${TF}"
+if [[ "${SET_DOMAIN}" == yes ]]; then
+    install_if_changed "${WORK_BMD}" "${BMD}"
+    install_if_changed "${WORK_CD}" "${CD}"
+fi
 
 printf '  %-22s %s\n' \
     "rho [kg/m3]"          "${RHO}" \
@@ -348,8 +429,15 @@ printf '  %-22s %s\n' \
     "initial liquid T [K]" "${TINIT}" \
     "solveEnergy"          "${SOLVE_ENERGY}" \
     "temperatureDependent" "${T_DEPENDENT}" \
-    "domain length [m]"    "${LENGTH_X}" \
-    "cells (x, y)"         "${CELLS_X} x ${CELLS_Y} (MESH_REFINE ${MESH_REFINE})" \
-    "y grading"            "${GRADING_Y}" \
-    "endTime [s]"          "${END_TIME}" \
-    "writeInterval [s]"    "${WRITE_INTERVAL}"
+    "ground"               "${GROUND}" \
+    "bottom of T"          "${BOTTOM_TYPE}${CONTACT_T:+ at ${CONTACT_T} K (ground at ${GROUND_T} K)}"
+if [[ "${SET_DOMAIN}" == yes ]]; then
+    printf '  %-22s %s\n' \
+        "domain length [m]"    "${LENGTH_X}" \
+        "cells (x, y)"         "${CELLS_X} x ${CELLS_Y} (MESH_REFINE ${MESH_REFINE})" \
+        "y grading"            "${GRADING_Y}" \
+        "endTime [s]"          "${END_TIME}" \
+        "writeInterval [s]"    "${WRITE_INTERVAL}"
+else
+    echo "  domain, mesh and run time: left as they are (SET_DOMAIN=no)"
+fi
