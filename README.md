@@ -722,7 +722,7 @@ make readme-rest    # docs/verification/rest-layer.json, docs/media/rest-layer.s
 
 ![Temperature of the cells near the bottom at 60 and 600 s against erfc, and the heat taken from the layer and the stiff layer of the momentum equation over time, against their exact values, for first cells of 0.5, 1, 2 and 50 mm](docs/media/rest-layer.svg)
 
-*Rest layer on granite, runs prepared at 253b474. Heat lost through the
+*Rest layer on granite, runs prepared at bd97015. Heat lost through the
 bottom and the stiff layer seen by the momentum equation are divided by
 their exact values over the erfc profile (1.59 mm at 60 s, 5.02 mm at
 600 s for the stiff layer).*

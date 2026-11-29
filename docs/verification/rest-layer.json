@@ -4,12 +4,14 @@
  "results": [
   {
    "case": "case-rest-dy5e-4",
-   "revision": "253b474",
+   "revision": "bd97015",
    "first_cell": 0.0005,
    "cells": 40,
    "depth": 0.590679228533,
    "bottom": 276.8907,
    "initial": 283.15,
+   "ground": "granite",
+   "ground_t": 274.15,
    "rows": [
     {
      "time": 10.0,
@@ -91,12 +93,14 @@
   },
   {
    "case": "case-rest-dy1e-3",
-   "revision": "253b474",
+   "revision": "bd97015",
    "first_cell": 0.001,
    "cells": 37,
    "depth": 0.61121638371,
    "bottom": 276.8907,
    "initial": 283.15,
+   "ground": "granite",
+   "ground_t": 274.15,
    "rows": [
     {
      "time": 10.0,
@@ -178,12 +182,14 @@
   },
   {
    "case": "case-rest-dy2e-3",
-   "revision": "253b474",
+   "revision": "bd97015",
    "first_cell": 0.002,
    "cells": 33,
    "depth": 0.603324444165,
    "bottom": 276.8907,
    "initial": 283.15,
+   "ground": "granite",
+   "ground_t": 274.15,
    "rows": [
     {
      "time": 10.0,
@@ -265,12 +271,14 @@
   },
   {
    "case": "case-rest-dy5e-2",
-   "revision": "253b474",
+   "revision": "bd97015",
    "first_cell": 0.05,
    "cells": 20,
    "depth": 0.6,
    "bottom": 276.8907,
    "initial": 283.15,
+   "ground": "granite",
+   "ground_t": 274.15,
    "rows": [
     {
      "time": 10.0,
