@@ -135,6 +135,10 @@ GROUND="${GROUND}" SET_DOMAIN=no bash "${SCRIPT_DIR}/set_step.sh" 5 "${DST}" "${
 # be older than a mesh or 0/ made from other inputs
 rm -f "${DST}/constant/polyMesh/.stamp" "${DST}/0/.stamp"
 
+# Revision of the inputs, for the outputs of post/rest_layer.py
+git -C "${ROOT_DIR}" describe --always --dirty --abbrev=7 > "${DST}/REVISION" 2>/dev/null \
+    || echo unknown > "${DST}/REVISION"
+
 printf '  %-22s %s\n' \
     "first cell [m]"       "${REST_DY1}" \
     "cells (y)"            "${CELLS_Y}" \

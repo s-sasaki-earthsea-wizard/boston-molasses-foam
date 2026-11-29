@@ -8,9 +8,11 @@
 #               case-rest-dy<REST_DY1>
 #   rest-check  compare the rest layers of REST_DIRS with the erfc solution
 #               and the 1D column on the same cells (python -m post.rest_layer)
+#   readme-rest rest-check of the rest-study runs, written to
+#               docs/verification/rest-layer.json and docs/media/rest-layer.svg
 #
 # Example: make run-rest REST_DY1=5e-4 REST_DIR=case-rest-fine
-#          make rest-study rest-check
+#          make rest-study readme-rest
 # -----------------------------------------------------------------------------
 
 REST_DIR   ?= case-rest
@@ -20,7 +22,10 @@ REST_DIRS  ?= $(foreach dy,$(REST_DY1S),case-rest-dy$(dy))
 REST_ARGS  ?=
 GROUND_T   ?=
 
-.PHONY: run-rest rest-study rest-check
+REST_JSON  := docs/verification/rest-layer.json
+REST_PLOT  := docs/media/rest-layer.svg
+
+.PHONY: run-rest rest-study rest-check readme-rest
 
 run-rest: $(SOLVER_BIN) ## Flat molasses layer at rest on granite in REST_DIR (REST_DY1, MOLASSES_MU, GROUND_T)
 	REST_DY1=$(REST_DY1) END_TIME=$(END_TIME) WRITE_INTERVAL=$(WRITE_INTERVAL) GROUND_T=$(GROUND_T) \
@@ -36,3 +41,7 @@ rest-study: ## run-rest for each first cell of REST_DY1S (default 0.5, 1, 2 and 
 
 rest-check: ## Compare the rest layers of REST_DIRS with erfc and the 1D column
 	uv run python -m post.rest_layer $(REST_DIRS) $(REST_ARGS)
+
+readme-rest: ## Write the rest-study comparison to docs/verification/rest-layer.json and docs/media/rest-layer.svg
+	uv run python -m post.rest_layer $(foreach dy,$(REST_DY1S),case-rest-dy$(dy)) \
+		--json $(REST_JSON) --plot $(REST_PLOT)
