@@ -5,6 +5,7 @@ Usage (from the project root; ``make metrics`` wraps this):
     uv run python -m post.metrics CASE_DIR [CASE_DIR ...] [--json FILE] [--plot FILE]
         [--arrival X ...] [--front-at T ...] [--huppert]
         [--profiles FILE --profile-times T ...] [--allow-missing] [--require-finished]
+        [--front-depth {0.25,0.1}] [--no-ritter]
 
 Each case needs the cell centres in ``0/C`` (``postProcess -func
 writeCellCentres -time 0``), its mesh points and its solver log
@@ -23,10 +24,14 @@ h(x) = sum(alpha dy) is at least ``FRONT_DEPTH`` = 0.25 m. Thinner liquid
 ahead of it is left out on purpose: liquid fractions of a few per cent in the
 bottom cells are dragged ahead of the front by the air, because a cell has
 one velocity (see the README, "Reference runs").
+A second front at ``FRONT_DEPTH_THIN`` = 0.1 m follows the radial current of
+the tank wedge, which can thin below 0.25 m everywhere.
 
 The spreading stage is compared with Huppert's (1982) similarity solution of a
-2D viscous current of the initial area (``post.analytic.huppert``), with its
-front taken at the same depth threshold as the simulated front.
+viscous current of the initial area (``post.analytic.huppert``) or, for an
+axisymmetric wedge, of the initial volume over the full circle
+(``huppert_axisymmetric``), with its front taken at the same depth threshold
+as the simulated front. x is the radius in a wedge.
 """
 
 from __future__ import annotations
@@ -42,11 +47,12 @@ from pathlib import Path
 
 import numpy as np
 
-from post.analytic import huppert, huppert_front
+from post.analytic import huppert, huppert_axisymmetric, huppert_front, huppert_radius
 from post.foamio import read_entry, read_text, time_dirs
 from post.frames import CaseInfo, Frame, load_case, load_frame
 
 FRONT_DEPTH = 0.25  # [m] front: last column with h >= FRONT_DEPTH
+FRONT_DEPTH_THIN = 0.1  # [m] second front, for currents thinner than FRONT_DEPTH
 SPEED_WINDOW = (3.0, 8.0)  # [s] front speed (x(t1) - x(t0)) / (t1 - t0), see _interpolate
 ARRIVAL_X = (50.0, 100.0, 150.0)  # [m] arrival times of the front (default)
 HUPPERT_FROM = 5.0  # [s] Huppert curves are drawn from this time on
@@ -176,7 +182,10 @@ class MixtureViscosity:
 class CaseMetrics:
     """Metrics of one case; NaN or None where not defined.
 
-    Huppert's values (``huppert_*``) are NaN for the water steps (1-3).
+    Huppert's values (``huppert_*``) are NaN for the water steps (1-3). The
+    ``*_thin`` fronts are taken at ``FRONT_DEPTH_THIN``, the others at
+    ``FRONT_DEPTH``. Volumes are in ``volume_unit``: m² per metre of width of
+    a slice, m³ over the full circle of a wedge, whose x is the radius.
 
     ``outlet_wetting_time`` is the first written time at which the outlet
     (last) column holds alpha > ``OUTLET_ALPHA``. It is not the start of the
@@ -189,6 +198,9 @@ class CaseMetrics:
     case: str
     step: int | None
     variant: str | None
+    geometry: str | None
+    axisymmetric: bool
+    volume_unit: str
     rho: float
     mu0: float
     mesh: str
@@ -199,10 +211,13 @@ class CaseMetrics:
     log: LogStats | None
     front_time: list[float] = field(repr=False)
     front_x: list[float] = field(repr=False)
+    front_x_thin: list[float] = field(repr=False)
     front_speed: float
     arrival: dict[str, float | None]
     front_at: dict[str, float]
     huppert_at: dict[str, float]
+    front_at_thin: dict[str, float]
+    huppert_at_thin: dict[str, float]
     growth_exponent: float
     huppert_exponent: float
     wall_depth_end: float
@@ -254,9 +269,32 @@ def read_log(case: Path) -> LogStats | None:
     )
 
 
-def front_position(frame: Frame, x: np.ndarray) -> float:
-    """Front x [m]: last cell centre with h >= FRONT_DEPTH (NaN if none)."""
-    wet = frame.depth() >= FRONT_DEPTH
+def viscous_front(info: CaseInfo, t: np.ndarray | float, volume: float, depth: float) -> np.ndarray:
+    """Huppert's front at a depth threshold [m], planar or axisymmetric as the grid.
+
+    Args:
+        info: Case information (geometry, g and the liquid).
+        t: Time [s].
+        volume: Initial volume, as integrated by the grid (area of a slice).
+        depth: Depth threshold [m].
+    """
+    nu = info.mu0_liquid / info.rho_liquid
+    if info.grid.axisymmetric:
+        return huppert_radius(t, volume, info.g, nu, depth)
+    return info.x_wall + huppert_front(t, volume, info.g, nu, depth)
+
+
+def viscous_depth(info: CaseInfo, x: np.ndarray, t: float, volume: float) -> np.ndarray:
+    """Huppert's depth profile [m], planar or axisymmetric as the grid."""
+    nu = info.mu0_liquid / info.rho_liquid
+    if info.grid.axisymmetric:
+        return huppert_axisymmetric(x, t, volume, info.g, nu).depth
+    return huppert(x, t, volume, info.g, nu, info.x_wall).depth
+
+
+def front_position(frame: Frame, x: np.ndarray, depth: float = FRONT_DEPTH) -> float:
+    """Front x [m]: last cell centre with h >= ``depth`` (NaN if none)."""
+    wet = frame.depth() >= depth
     return float(x[wet].max()) if wet.any() else float("nan")
 
 
@@ -393,6 +431,7 @@ def evaluate(
     times = np.array([f.time for f in frames])
 
     front = np.array([front_position(f, grid.x) for f in frames])
+    front_thin = np.array([front_position(f, grid.x, FRONT_DEPTH_THIN) for f in frames])
     # Unclipped alpha: the volume the solver holds, bounding errors included
     volume = np.array([grid.integrate(f.alpha_raw) for f in frames])
     outlet = np.array([f.alpha[:, -1].max() > OUTLET_ALPHA for f in frames])
@@ -426,7 +465,7 @@ def evaluate(
             mu_change = float(np.exp(viscosity.b * (1.0 / (t_i - cooling) - 1.0 / t_i)) - 1.0)
 
     nu0 = info.mu0_liquid / info.rho_liquid
-    area0 = float(volume[0])
+    volume0 = float(volume[0])
     x_end = grid.extent[1]
     wall_depth = frames[-1].depth()[0]
     t_last = float(times[-1])
@@ -434,12 +473,14 @@ def evaluate(
     # only, as in the plots
     viscous = info.step is not None and info.step >= 4
     nan = float("nan")
-    huppert_wall = (float(huppert(np.array([info.x_wall]), t_last, area0, info.g, nu0, info.x_wall).depth[0])
+    huppert_wall = (float(viscous_depth(info, np.array([info.x_wall]), t_last, volume0)[0])
                     if viscous and t_last > 0 else nan)
-    huppert_at = {f"{t:g}": info.x_wall + float(huppert_front(t, area0, info.g, nu0, FRONT_DEPTH))
-                  if viscous else nan for t in front_at}
+
+    def huppert_fronts(depth: float) -> dict[str, float]:
+        return {f"{t:g}": float(viscous_front(info, t, volume0, depth)) if viscous else nan for t in front_at}
+
     # The analytic front has no outlet
-    huppert_exponent = (growth_exponent(times, info.x_wall + huppert_front(times, area0, info.g, nu0, FRONT_DEPTH),
+    huppert_exponent = (growth_exponent(times, viscous_front(info, times, volume0, FRONT_DEPTH),
                                         info.x_wall, float("inf")) if viscous else nan)
     profiles = {f"{t:g}": frames[i].depth().tolist()
                 for t in profile_times if (i := _index(times, t)) is not None}
@@ -447,6 +488,9 @@ def evaluate(
         case=str(path),
         step=info.step,
         variant=variant,
+        geometry=info.geometry,
+        axisymmetric=grid.axisymmetric,
+        volume_unit=grid.volume_unit,
         rho=info.rho_liquid,
         mu0=info.mu0_liquid,
         mesh=grid.spacing_label(),
@@ -457,10 +501,13 @@ def evaluate(
         log=read_log(path),
         front_time=times.tolist(),
         front_x=front.tolist(),
+        front_x_thin=front_thin.tolist(),
         front_speed=speed,
         arrival=arrival,
         front_at={f"{t:g}": _at(times, front, t) for t in front_at},
-        huppert_at=huppert_at,
+        huppert_at=huppert_fronts(FRONT_DEPTH),
+        front_at_thin={f"{t:g}": _at(times, front_thin, t) for t in front_at},
+        huppert_at_thin=huppert_fronts(FRONT_DEPTH_THIN),
         growth_exponent=growth_exponent(times, front, info.x_wall, x_end),
         huppert_exponent=huppert_exponent,
         wall_depth_end=float(wall_depth),
@@ -470,7 +517,7 @@ def evaluate(
         profiles=profiles,
         profile_x=grid.x.tolist(),
         outlet_wetting_time=outlet_wetting_time,
-        volume0=float(volume[0]),
+        volume0=volume0,
         volume_dev=float(np.abs(volume[before] - volume[0]).max()) if before.any() else None,
         volume_end=float(volume[-1]),
         cooling=cooling,
@@ -480,8 +527,10 @@ def evaluate(
 
 
 def case_label(m: CaseMetrics, with_mesh: bool) -> str:
-    """Short label, e.g. "Step 4 central (55 Pa s)"."""
-    if m.step is None:
+    """Short label, e.g. "Step 4 central (55 Pa s)" or "Tank wedge central (55 Pa s)"."""
+    if m.geometry is not None:
+        label = f"Tank {m.geometry} {m.variant or ''} ({m.mu0:g} Pa s)".replace("  ", " ")
+    elif m.step is None:
         label = Path(m.case).name
     elif m.step >= 4:
         label = f"Step {m.step} {m.variant or ''} ({m.mu0:g} Pa s)".replace("  ", " ")
@@ -522,6 +571,7 @@ def table(results: list[CaseMetrics]) -> str:
     the wall) appear when the front was asked for at given times.
     """
     with_mesh = len({m.mesh for m in results}) > 1
+    unit = ", ".join(dict.fromkeys(m.volume_unit for m in results))
     rows: list[tuple[str, list[str]]] = [
         ("mesh (cells)", [f"{m.mesh} ({m.cells[0]} × {m.cells[1]})" for m in results]),
         ("written times [s]", [f"{m.times[0]:g}–{m.times[1]:g}" for m in results]),
@@ -539,15 +589,17 @@ def table(results: list[CaseMetrics]) -> str:
     ]
     for key in results[0].arrival:
         rows.append((f"front at x = {key} m [s]", [_fmt(m.arrival.get(key), "g") for m in results]))
-    for key in results[0].front_at:
-        rows.append((f"front at t = {key} s, Huppert at h = {FRONT_DEPTH:g} m [m]",
-                     [f"{_fmt(m.front_at.get(key), '.1f')}, {_fmt(m.huppert_at.get(key), '.1f')}"
-                      for m in results]))
+    for depth, at, huppert_at in ((FRONT_DEPTH, "front_at", "huppert_at"),
+                                  (FRONT_DEPTH_THIN, "front_at_thin", "huppert_at_thin")):
+        for key in results[0].front_at:
+            rows.append((f"front at t = {key} s, Huppert, both at h = {depth:g} m [m]",
+                         [f"{_fmt(getattr(m, at).get(key), '.1f')}, {_fmt(getattr(m, huppert_at).get(key), '.1f')}"
+                          for m in results]))
     if results[0].front_at:
         rows += [
             (f"growth exponent d ln x / d ln t, 2nd half; Huppert at h = {FRONT_DEPTH:g} m (x_N: 0.2)",
              [f"{_fmt(m.growth_exponent, '.3f')}; {_fmt(m.huppert_exponent, '.3f')}" for m in results]),
-            ("depth at the wall at the end, Huppert [m]",
+            ("depth at the wall (wedge: on the axis) at the end, Huppert [m]",
              [f"{_fmt(m.wall_depth_end, '.2f')}, {_fmt(m.huppert_wall_depth_end, '.2f')}" for m in results]),
         ]
         for key in results[0].front_at:
@@ -560,8 +612,8 @@ def table(results: list[CaseMetrics]) -> str:
     rows += [
         (f"outlet column first holds alpha > {OUTLET_ALPHA:g} (written times) [s]",
          [_fmt(m.outlet_wetting_time, "g") for m in results]),
-        ("largest deviation of V from V₀ before that [m²]", [_fmt(m.volume_dev, ".1e") for m in results]),
-        ("V₀, V(end) [m²]", [f"{m.volume0:.3f}, {m.volume_end:.1f}" for m in results]),
+        (f"largest deviation of V from V₀ before that [{unit}]", [_fmt(m.volume_dev, ".1e") for m in results]),
+        (f"V₀, V(end) [{unit}]", [f"{m.volume0:.3f}, {m.volume_end:.1f}" for m in results]),
         ("max cooling, alpha > 0.99 [K]", [_fmt(m.cooling, ".1e") for m in results]),
         ("μ change for that cooling [%]",
          [_fmt(None if m.mu_change is None else m.mu_change * 100, ".2f") for m in results]),
@@ -585,8 +637,9 @@ def _styles(results: list[CaseMetrics]) -> list[dict]:
     """Line style per case.
 
     The colour tells the liquid: the viscous liquids on the ramp, water muted
-    (and thinner). The pattern tells the mesh: the first case's mesh is solid
-    (water dotted), each other mesh dashed in its own pattern.
+    (and thinner). The pattern tells the mesh and the geometry of the tank: the
+    first case's are solid (water dotted), each other one dashed in its own
+    pattern.
     """
     import matplotlib as mpl
 
@@ -597,7 +650,7 @@ def _styles(results: list[CaseMetrics]) -> list[dict]:
         mpl.colors.to_hex(c) for c in mpl.colors.LinearSegmentedColormap.from_list(
             "ramp", ["#6aabf1", "#0e3d7e"])(np.linspace(0, 1, len(mu_levels)))
     ]
-    meshes = list(dict.fromkeys(m.mesh for m in results))
+    meshes = list(dict.fromkeys((m.mesh, m.geometry) for m in results))
     styles = []
     for m in results:
         style: dict = {"lw": 2.0}
@@ -605,7 +658,7 @@ def _styles(results: list[CaseMetrics]) -> list[dict]:
             style["color"] = colours[mu_levels.index(m.mu0)]
         else:
             style.update(color=pp.INK_MUTED, **_WATER_STYLE)
-        if k := meshes.index(m.mesh):
+        if k := meshes.index((m.mesh, m.geometry)):
             style.update(ls=_MESH_DASHES[(k - 1) % len(_MESH_DASHES)], lw=min(style["lw"], 1.6))
         styles.append(style)
     return styles
@@ -651,10 +704,11 @@ def check_columns(infos: list[CaseInfo]) -> str | None:
     """Why the cases cannot share one Ritter front in a plot (None if they can).
 
     Ritter's front depends on the end x_dam and the height H of the initial
-    column and on g.
+    column and on g. It is planar, so wedges are left out.
     """
-    first = infos[0]
-    for inf in infos[1:]:
+    planar = [inf for inf in infos if not inf.grid.axisymmetric]
+    first = planar[0] if planar else None
+    for inf in planar[1:]:
         if not np.allclose([inf.x_dam, inf.h0, inf.g], [first.x_dam, first.h0, first.g]):
             return (f"{inf.path} starts from another column than {first.path} "
                     f"(x_dam = {inf.x_dam:g} against {first.x_dam:g} m, H = {inf.h0:g} against {first.h0:g} m, "
@@ -663,52 +717,66 @@ def check_columns(infos: list[CaseInfo]) -> str | None:
 
 
 def plot_fronts(
-    results: list[CaseMetrics], infos: list[CaseInfo], out: Path, with_huppert: bool = False
+    results: list[CaseMetrics],
+    infos: list[CaseInfo],
+    out: Path,
+    with_huppert: bool = False,
+    with_ritter: bool = True,
+    depth: float = FRONT_DEPTH,
 ) -> None:
     """Front position over time against Ritter's front, saved as SVG or PNG.
 
-    Each front stops at the outlet of its own domain; every outlet is drawn.
+    Ritter's front is that of the planar cases; it is left out if there are
+    none. Each front stops at the outlet of its own domain; every outlet is drawn.
 
     Args:
         results: Metrics of the cases.
         infos: Case information, in the same order.
         out: Output file (.svg or .png).
         with_huppert: Also draw Huppert's viscous front of each viscous case,
-            taken at the same depth threshold (``FRONT_DEPTH``),
+            taken at the same depth threshold,
             from ``HUPPERT_FROM`` on (none for runs that end by then).
+        with_ritter: Draw Ritter's front.
+        depth: Depth threshold of the fronts, ``FRONT_DEPTH`` or
+            ``FRONT_DEPTH_THIN``.
 
     Raises:
-        ValueError: If the cases start from different columns (``check_columns``).
+        ValueError: If the planar cases start from different columns
+            (``check_columns``) and Ritter's front is drawn.
     """
     from post import plot as pp
 
-    if problem := check_columns(infos):
+    if with_ritter and (problem := check_columns(infos)):
         raise ValueError(problem)
 
     with_mesh = len({m.mesh for m in results}) > 1
     styles = _styles(results)
     fig, (ax,) = _figure("boston-molasses-fronts", (8.0, 4.4))
-    info = infos[0]
     t_end = max(m.times[1] for m in results)
     t_ref = np.linspace(0.0, t_end, 201)
     # Denser early on, where Huppert's front rises fastest
     t_h = np.geomspace(HUPPERT_FROM, t_end, 201) if t_end > HUPPERT_FROM else np.empty(0)
     outlets = sorted({inf.grid.extent[1] for inf in infos})
-    ax.plot(t_ref, info.x_dam + info.front_speed * t_ref, color=pp.REFERENCE, lw=1.0, ls=pp.DASH,
-            label=f"Ritter front {info.x_dam:g} m + 2√(gH) t (frictionless)")
-    drawn: set[float] = set()
+    planar = [inf for inf in infos if not inf.grid.axisymmetric]
+    if with_ritter and planar:
+        ax.plot(t_ref, planar[0].x_dam + planar[0].front_speed * t_ref, color=pp.REFERENCE, lw=1.0, ls=pp.DASH,
+                label=f"Ritter front {planar[0].x_dam:g} m + 2√(gH) t (frictionless)")
+    drawn: set[tuple] = set()
     for m, inf, style in zip(results, infos, styles):
         # As in the metrics: the front at every written time, t = 0 included,
         # is a cell centre (Ritter's front starts at the dam face x_dam)
-        t, x = np.array(m.front_time), np.array(m.front_x)
+        t = np.array(m.front_time)
+        x = np.array(m.front_x_thin if depth == FRONT_DEPTH_THIN else m.front_x)
         # Stop at the outlet: the last columns drain over the open boundary,
         # so the front definition no longer tracks a front there
         hit = np.nonzero(x >= inf.grid.extent[1] - OUTLET_MARGIN)[0]
         stop = hit[0] + 1 if hit.size else x.size
         ax.plot(t[:stop], x[:stop], label=case_label(m, with_mesh), **style)
-        if with_huppert and t_h.size and m.step is not None and m.step >= 4 and m.mu0 not in drawn:
-            drawn.add(m.mu0)
-            ax.plot(t_h, inf.x_wall + huppert_front(t_h, m.volume0, inf.g, m.mu0 / m.rho, FRONT_DEPTH),
+        # One curve per viscous current: liquid, geometry and volume
+        current = (m.mu0, m.axisymmetric, round(m.volume0, 1))
+        if with_huppert and t_h.size and m.step is not None and m.step >= 4 and current not in drawn:
+            drawn.add(current)
+            ax.plot(t_h, viscous_front(inf, t_h, m.volume0, depth),
                     color=style["color"], lw=1.2, ls=_HUPPERT_LS)
     for x_end in outlets:
         ax.axhline(x_end, color=pp.AXIS, lw=0.8)
@@ -717,11 +785,11 @@ def plot_fronts(
                     (t_end * 0.99, x_end), xytext=(0, 2),
                     textcoords="offset points", ha="right", va="bottom", color=pp.INK_SECONDARY, fontsize=8)
     ax.set(xlim=(0, t_end), ylim=(0, outlets[-1] * 1.05), xlabel="time [s]",
-           ylabel=f"front position, depth ≥ {FRONT_DEPTH:g} m [m]")
+           ylabel=f"front position, depth ≥ {depth:g} m [m]")
     ax.grid(True, color=pp.GRIDLINE, lw=0.6)
     handles, _ = ax.get_legend_handles_labels()
     if drawn:
-        handles.append(_huppert_handle(1.2, f"viscous current, depth ≥ {FRONT_DEPTH:g} m"))
+        handles.append(_huppert_handle(1.2, f"viscous current, depth ≥ {depth:g} m"))
     ax.legend(handles=handles, loc="lower right", fontsize=7.5)
     _save(fig, results, out)
 
@@ -768,17 +836,18 @@ def plot_profiles(
     any_huppert = False
     for ax, key in zip(axes, keys):
         t = float(key)
-        drawn: set[float] = set()
+        drawn: set[tuple] = set()
         absent = []
         for m, inf, style in zip(results, infos, styles):
             if key not in m.profiles:
                 absent.append(case_label(m, with_mesh))
                 continue
             ax.plot(m.profile_x, m.profiles[key], label=case_label(m, with_mesh), **style)
-            if with_huppert and t > 0 and m.step is not None and m.step >= 4 and m.mu0 not in drawn:
-                drawn.add(m.mu0)
+            current = (m.mu0, m.axisymmetric, round(m.volume0, 1))
+            if with_huppert and t > 0 and m.step is not None and m.step >= 4 and current not in drawn:
+                drawn.add(current)
                 x = np.linspace(inf.x_wall, x_end, 2001)
-                depth = huppert(x, t, m.volume0, inf.g, m.mu0 / m.rho, inf.x_wall).depth
+                depth = viscous_depth(inf, x, t, m.volume0)
                 ax.plot(x, depth, color=style["color"], lw=1.2, ls=_HUPPERT_LS)
                 h_max = max(h_max, float(np.nanmax(depth)))
                 any_huppert = True
@@ -790,7 +859,7 @@ def plot_profiles(
         ax.grid(True, color=pp.GRIDLINE, lw=0.6)
     for ax in axes:
         ax.set(xlim=(x_wall, x_end), ylim=(0, 1.1 * h_max), ylabel="depth h [m]")
-    axes[-1].set_xlabel("x [m]")
+    axes[-1].set_xlabel("x [m] (wedge: radius)" if any(m.axisymmetric for m in results) else "x [m]")
     handles = list(axes[0].get_legend_handles_labels()[0])
     labels = {h.get_label() for h in handles}
     for ax in axes[1:]:  # cases missing from the first panel
@@ -870,6 +939,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
                    help="times [s] of the front against Huppert's at the same depth (adds the spreading rows)")
     p.add_argument("--huppert", action="store_true",
                    help="draw Huppert's viscous solution in the plots of viscous cases")
+    p.add_argument("--front-depth", type=float, choices=(FRONT_DEPTH, FRONT_DEPTH_THIN), default=FRONT_DEPTH,
+                   help=f"depth threshold [m] of the fronts in --plot (default {FRONT_DEPTH:g})")
+    p.add_argument("--no-ritter", action="store_true",
+                   help="leave Ritter's front out of --plot; needed for planar cases that start from different columns")
     p.add_argument("--profiles", type=Path, help="plot depth profiles at --profile-times to this file")
     p.add_argument("--profile-times", type=float, nargs="+", default=[], metavar="T",
                    help="times [s] of the depth profiles")
@@ -901,12 +974,12 @@ def main(argv: list[str] | None = None) -> int:
 
     # Read once: the plots need the cases' geometry as well
     infos = [load_case(c) for c in args.cases]
-    if args.plot and (problem := check_columns(infos)):
+    if args.plot and not args.no_ritter and (problem := check_columns(infos)):
         print(f"Error: {problem}", file=sys.stderr)
         return 1
     results = [evaluate(c, tuple(args.arrival), tuple(args.front_at), tuple(args.profile_times), inf)
                for c, inf in zip(args.cases, infos)]
-    print(f"Front: last column with depth >= {FRONT_DEPTH:g} m\n")
+    print(f"Front: last column with depth >= {FRONT_DEPTH:g} m unless another depth is given\n")
     print(table(results))
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
@@ -914,7 +987,7 @@ def main(argv: list[str] | None = None) -> int:
         args.json.write_text(json.dumps(_json_safe([asdict(m) for m in results]), indent=1, allow_nan=False))
         print(f"\nwrote {args.json}")
     if args.plot:
-        plot_fronts(results, infos, args.plot, args.huppert)
+        plot_fronts(results, infos, args.plot, args.huppert, not args.no_ritter, args.front_depth)
         print(f"wrote {args.plot}")
     if args.profiles:
         plot_profiles(results, infos, args.profiles, args.huppert, tuple(args.profile_times))
