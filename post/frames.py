@@ -39,6 +39,8 @@ class CaseInfo:
         x_dam: Initial downstream end of the liquid column [m].
         t_liquid: Initial liquid temperature [K].
         t_air: Initial air temperature [K].
+        geometry: Record of scripts/prepare_tank_case.sh, "wedge" or "slice"
+            of the real tank; None for the steps of set_step.sh.
     """
 
     path: Path
@@ -54,10 +56,11 @@ class CaseInfo:
     x_dam: float
     t_liquid: float
     t_air: float
+    geometry: str | None = None
 
     @property
     def x_wall(self) -> float:
-        """Upstream wall (left end of the domain) [m]."""
+        """Upstream wall, or the axis of a wedge (left end of the domain) [m]."""
         return self.grid.extent[0]
 
     @property
@@ -138,6 +141,9 @@ def load_case(path: Path) -> CaseInfo:
     t_liquid = float(temp0[alpha0 > 0.5].mean())
     t_air = float(temp0[alpha0 < 0.5].mean())
 
+    record = path / "GEOMETRY"
+    geometry = record.read_text().strip() if record.is_file() else None
+
     return CaseInfo(
         path=path,
         grid=grid,
@@ -154,6 +160,7 @@ def load_case(path: Path) -> CaseInfo:
         x_dam=x_dam,
         t_liquid=t_liquid,
         t_air=t_air,
+        geometry=geometry,
     )
 
 
