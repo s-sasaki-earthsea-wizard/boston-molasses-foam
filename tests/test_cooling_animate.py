@@ -185,3 +185,15 @@ def test_frames_at_clock_times(tmp_path, capsys) -> None:
     assert animate.main(["--out", str(tmp_path), "--at", "18:45", "--every", "10"]) == 1
     assert "no output at 18:45" in capsys.readouterr().err
     assert animate.main(["--out", str(tmp_path), "--at", "00:41"]) == 1
+
+
+@pytest.mark.parametrize("option, value", [
+    (name, value)
+    for name in ("thickness", "every", "fps", "gif-fps", "gif-speed", "dpi")
+    for value in ("0", "-1", "nan", "inf")
+] + [("gif-width", "0"), ("jobs", "0"), ("hold", "-1"), ("hold", "nan")])
+def test_bad_numbers_fail_before_anything_is_drawn(tmp_path, capsys, option, value) -> None:
+    out = tmp_path / "out"
+    assert animate.main(["--out", str(out), "--at", "18:40", f"--{option}={value}"]) == 1
+    assert f"--{option} must" in capsys.readouterr().err
+    assert not out.exists()

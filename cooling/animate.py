@@ -22,6 +22,7 @@ legend names them in ink).
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import shutil
 import sys
@@ -267,6 +268,16 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
+def check_options(args: argparse.Namespace) -> None:
+    """Fail on numbers that would only raise while the frames are drawn or encoded."""
+    for name in ("thickness", "every", "fps", "gif_fps", "gif_speed", "gif_width", "dpi", "jobs"):
+        value = getattr(args, name)
+        if not (math.isfinite(value) and value > 0):
+            raise ValueError(f"--{name.replace('_', '-')} must be positive (got {value:g})")
+    if not (math.isfinite(args.hold) and args.hold >= 0):
+        raise ValueError(f"--hold must not be negative (got {args.hold:g})")
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     ffmpeg = shutil.which("ffmpeg")
@@ -274,6 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Error: ffmpeg not found on PATH", file=sys.stderr)
         return 1
     try:
+        check_options(args)
         hours = [hours_at(c) for c in args.at or ()]
         days = [run_fields(Case(day, args.thickness), args.every * 60.0) for day in DAYS]
         for fields in days:
