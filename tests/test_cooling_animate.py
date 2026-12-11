@@ -147,6 +147,12 @@ def test_the_texts_and_curves_show_the_values_of_the_run(days) -> None:
                 np.testing.assert_array_equal(line.get_ydata(), f.heat[line.get_label()][: k + 1])
 
 
+def test_a_frame_needs_two_days_with_the_same_layer(layers) -> None:
+    for runs in (layers[0.1][:1], layers[0.1] * 2, [layers[0.1][0], layers[0.2][1]]):
+        with pytest.raises(ValueError, match="two days"):
+            animate.draw_frame(runs, 0)
+
+
 def test_frames_are_byte_reproducible(days, tmp_path) -> None:
     for name in ("a", "b"):
         animate.draw_frame(days, 360, "abc1234").savefig(tmp_path / f"{name}.png", dpi=50)

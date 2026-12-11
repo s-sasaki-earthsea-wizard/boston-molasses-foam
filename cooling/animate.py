@@ -212,10 +212,10 @@ def _draw_day(fig: Figure, fields: CaseFields, k: int, column: int) -> None:
 
 
 def draw_frame(days: Sequence[CaseFields], k: int, revision: str = "") -> Figure:
-    """Frame at output ``k`` of the runs in ``days`` (left to right, two at most)."""
+    """Frame at output ``k`` of the runs of two days with the same layer, left to right."""
     thickness = {f.case.thickness for f in days}
-    if len(thickness) != 1 or len(days) > 2:
-        raise ValueError("a frame shows one or two days with the same layer")
+    if len(thickness) != 1 or len(days) != 2:
+        raise ValueError("a frame shows two days with the same layer")
     mpl.rcParams.update(pp._RC)
     fig = Figure(figsize=(WIDTH, HEIGHT), facecolor=pp.SURFACE)
     _text(fig, 0.15, 0.3, f"Molasses {thickness.pop() * 100:g} cm deep on the street", fontsize=13, weight="bold",
