@@ -1,0 +1,67 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      T;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Atmosphere at 4 degC; the molasses in the tank is set by setFieldsDict.
+// The bottom is set by scripts/set_step.sh (GROUND): adiabatic
+// (zeroGradient) by default, or fixed at the contact temperature of the
+// liquid and the ground (fixedValue).
+
+dimensions      [0 0 0 1 0 0 0];
+
+internalField   uniform 277.15;
+
+boundaryField
+{
+    // Axis of the wedge (faces of no area) and its two planes
+    axis
+    {
+        type            empty;
+    }
+
+    front
+    {
+        type            wedge;
+    }
+
+    back
+    {
+        type            wedge;
+    }
+
+    bottom
+    {
+        type            zeroGradient;
+        value           uniform 293.15;     // read by fixedValue only
+    }
+
+    right
+    {
+        type            inletOutlet;
+        inletValue      uniform 277.15;
+        value           uniform 277.15;
+    }
+
+    top
+    {
+        type            inletOutlet;
+        inletValue      uniform 277.15;
+        value           uniform 277.15;
+    }
+}
+
+
+// ************************************************************************* //

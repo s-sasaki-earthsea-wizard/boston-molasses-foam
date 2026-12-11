@@ -1,0 +1,114 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// A 5 degree wedge of the tank and its surroundings: x = 0..lengthX (radius),
+// y = 0..20 m (height), one cell between the two wedge planes, which meet on
+// the axis x = 0. x is the radius in the mid-plane, so the planes lie at
+// z = -+ x tan(2.5 degrees).
+//
+// The entries below are set by scripts/prepare_tank_case.sh; keep one
+// "key value;" per line. gradingY lists (length, cells, last/first cell
+// size) per section; blockMesh normalises the lengths and cell numbers.
+
+scale   1;
+
+lengthX         200.152;            // [m]
+cellsX          394;
+cellsY          136;
+gradingY        1;
+
+halfWidth       #eval{ $lengthX * tan(degToRad(2.5)) };
+minusHalfWidth  #eval{ -$halfWidth };
+
+vertices
+(
+    (       0   0 0)
+    ($lengthX   0 $minusHalfWidth)
+    ($lengthX  20 $minusHalfWidth)
+    (       0  20 0)
+    ($lengthX   0 $halfWidth)
+    ($lengthX  20 $halfWidth)
+);
+
+blocks
+(
+    hex (0 1 2 3 0 4 5 3) ($cellsX $cellsY 1) simpleGrading (1 $gradingY 1)
+);
+
+edges
+(
+);
+
+boundary
+(
+    // The axis: faces of no area
+    axis
+    {
+        type empty;
+        faces
+        (
+            (0 3 3 0)
+        );
+    }
+
+    right
+    {
+        type patch;
+        faces
+        (
+            (1 2 5 4)
+        );
+    }
+
+    bottom
+    {
+        type wall;
+        faces
+        (
+            (0 1 4 0)
+        );
+    }
+
+    top
+    {
+        type patch;
+        faces
+        (
+            (3 2 5 3)
+        );
+    }
+
+    front
+    {
+        type wedge;
+        faces
+        (
+            (0 1 2 3)
+        );
+    }
+
+    back
+    {
+        type wedge;
+        faces
+        (
+            (0 4 5 3)
+        );
+    }
+);
+
+// ************************************************************************* //
