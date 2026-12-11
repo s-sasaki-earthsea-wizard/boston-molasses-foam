@@ -7,7 +7,7 @@ is inspired by the Boston Molasses Disaster (15 January 1919).
 Every OpenFOAM command runs in Docker; for the simulations the host only
 needs `make`, `bash`, `awk` and Docker Compose v2. The post-processing
 (`metrics`, `readme-fronts`, `readme-step5`, the animations), the 1D cooling
-column (`cooling-runs`, see [Cooling over hours](#cooling-over-hours-1d-column))
+column (`cooling-runs`, `cooling-anim`, see [Cooling over hours](#cooling-over-hours-1d-column))
 and `make test` run on the host with [uv](https://docs.astral.sh/uv/);
 rendering the animations also needs `ffmpeg`.
 
@@ -47,6 +47,8 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `readme-fronts` | Plot the fronts of the finished reference runs to `docs/media/fronts-step4.svg` |
 | `readme-step5`  | Plot the Step 5 fronts and depth profiles of finished runs to `docs/media/*-step5.svg` |
 | `cooling-runs`  | Run the 1D cooling column (#9); summary to `docs/cooling/summary.json`, figures to `docs/media/cooling-*.svg` (host: uv) |
+| `cooling-anim`  | Heat maps of the cooling column over 12 h (#12): frames, mp4 and GIF into `COOLING_ANIM_DIR` (host: uv + ffmpeg) |
+| `readme-cooling-gif` | `cooling-anim` + copy the GIF to `docs/media/cooling-heatmap.gif` |
 | `run-rest`      | A flat molasses layer at rest on granite in `REST_DIR`, first cell `REST_DY1` (see [the rest layer](#heat-exchange-with-the-ground-a-layer-at-rest)) |
 | `rest-study`    | `run-rest` for the first cells `REST_DY1S` (0.5, 1, 2 and 50 mm) in `case-rest-dy*` |
 | `rest-check`    | Compare the rest layers `REST_DIRS` with erfc and the 1D column on the same cells (host: uv) |
@@ -114,7 +116,7 @@ services:
 │   ├── solver.mk            # build-solver
 │   ├── case.mk              # mesh, init, run-step1..5
 │   ├── post.mk              # run-anim, anim, readme-gif, metrics, readme-fronts, readme-step5
-│   ├── cooling.mk           # cooling-runs
+│   ├── cooling.mk           # cooling-runs, cooling-anim, readme-cooling-gif
 │   └── verify.mk            # run-rest, rest-study, rest-check, readme-rest
 ├── docker/
 │   ├── Dockerfile           # opencfd/openfoam-dev:2312 + project overrides
@@ -142,8 +144,10 @@ services:
 │   ├── surface.py           # surface balance: convection forms, sky long-wave, sun
 │   ├── weather.py           # air, humidity and sun of 15 January 1919 and 15 July
 │   ├── scenario.py          # CLI: the runs, viscosity measures, summary JSON
-│   └── figures.py           # SVG figures of the runs
-├── docs/media/              # README animation and figures
+│   ├── figures.py           # SVG figures of the runs
+│   ├── fields.py            # every cell of one run and the heat into the molasses, for the heat maps
+│   └── animate.py           # CLI: heat maps of both days -> mp4 + GIF
+├── docs/media/              # README animations and figures
 ├── docs/cooling/            # summary.json of the cooling-column runs
 ├── docs/verification/       # rest-layer.json, the comparison of the rest layer
 ├── verification/rest-layer/ # flat layer at rest: 0.orig/, blockMeshDict, setFieldsDict
@@ -604,6 +608,17 @@ July for the central μ₀ of Steps 4–5) it gives Pa s. The *flow-weighted*
 viscosity is that of a uniform layer that carries the same flux in a slow
 gravity-driven flow, H³ / (3 ∫ (H − z)² / μ dz); it weights the bottom,
 where the shear is largest.
+
+![A 10 cm layer over 12 h, 15 January 1919 and 15 July: maps of viscosity and temperature against time and height, and the heat into the molasses](docs/media/cooling-heatmap.gif)
+
+*The base run of a 10 cm layer, 25 simulated minutes per second. "Whole layer"
+is the flow-weighted viscosity. The temperature maps add the top 10 cm of the
+ground. The heat into the molasses comes from the sun, from the air and the sky
+(convection and net long-wave), and from the ground, whose curve starts below
+the axis: the street takes heat fastest on contact. `make cooling-anim` renders
+it, also as a 1920 px mp4 for slides; `COOLING_ANIM_ARGS='--thickness 0.02'`
+takes another layer, `'--at 18:40'` writes a still. With the same versions of
+Python, matplotlib and ffmpeg the files come out byte for byte the same.*
 
 ![Flow-weighted and surface viscosity of layers of 2 cm to 1 m against clock time, 15 January 1919 and 15 July](docs/media/cooling-viscosity.svg)
 
