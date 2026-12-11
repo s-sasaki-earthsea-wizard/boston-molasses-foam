@@ -46,6 +46,8 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `metrics`       | Front, volume, bounds of `METRICS_DIRS` (host: uv)                   |
 | `readme-fronts` | Plot the fronts of the finished reference runs to `docs/media/fronts-step4.svg` |
 | `readme-step5`  | Plot the Step 5 fronts and depth profiles of finished runs to `docs/media/*-step5.svg` |
+| `run-tank`      | Step 5 with the real tank in `TANK_DIR`: `TANK_GEOMETRY=wedge` or `slice` (see [the real tank](#the-real-tank)) |
+| `readme-tank`   | Plot the fronts and depth profiles of finished tank runs to `docs/media/*-tank.svg` |
 | `cooling-runs`  | Run the 1D cooling column (#9); summary to `docs/cooling/summary.json`, figures to `docs/media/cooling-*.svg` (host: uv) |
 | `run-rest`      | A flat molasses layer at rest on granite in `REST_DIR`, first cell `REST_DY1` (see [the rest layer](#heat-exchange-with-the-ground-a-layer-at-rest)) |
 | `rest-study`    | `run-rest` for the first cells `REST_DY1S` (0.5, 1, 2 and 50 mm) in `case-rest-dy*` |
@@ -115,7 +117,8 @@ services:
 │   ├── case.mk              # mesh, init, run-step1..5
 │   ├── post.mk              # run-anim, anim, readme-gif, metrics, readme-fronts, readme-step5
 │   ├── cooling.mk           # cooling-runs
-│   └── verify.mk            # run-rest, rest-study, rest-check, readme-rest
+│   ├── verify.mk            # run-rest, rest-study, rest-check, readme-rest
+│   └── tank.mk              # run-tank, readme-tank
 ├── docker/
 │   ├── Dockerfile           # opencfd/openfoam-dev:2312 + project overrides
 │   ├── docker-compose.yml   # mounts the project root at /work
@@ -124,11 +127,13 @@ services:
 │   ├── set_step.sh          # switch a case to step 1..5 (properties, liquidT, bottom of T, mesh, run length)
 │   ├── prepare_anim_case.sh # animation case: copy the inputs
 │   ├── prepare_rest_case.sh # rest layer: verification/rest-layer/ with the numerics of case/
+│   ├── prepare_tank_case.sh # real tank: tank/ with the numerics of case/
+│   ├── case_lib.sh          # helpers of the prepare_*_case.sh scripts
 │   └── clean.sh
 ├── post/                    # frames and animations (runs on the host)
-│   ├── foamio.py            # ASCII field reader, uniform or graded grid from cell centres and points
+│   ├── foamio.py            # ASCII field reader, uniform or graded grid (slice or wedge) from cell centres and points
 │   ├── frames.py            # case metadata, fields of one time step
-│   ├── analytic.py          # Ritter solution with the wall reflection, Huppert's viscous current
+│   ├── analytic.py          # Ritter solution with the wall reflection, Huppert's viscous currents
 │   ├── plot.py              # panels (flow, temperature, depth, froude), layout
 │   ├── animate.py           # CLI: frames -> mp4 + GIF
 │   ├── metrics.py           # CLI: front, volume, bounds of reference runs; front and depth plots
@@ -147,6 +152,7 @@ services:
 ├── docs/cooling/            # summary.json of the cooling-column runs
 ├── docs/verification/       # rest-layer.json, the comparison of the rest layer
 ├── verification/rest-layer/ # flat layer at rest: 0.orig/, blockMeshDict, setFieldsDict
+├── tank/                    # real tank: setFieldsDict; wedge/ with its blockMeshDict and 0.orig/
 ├── tests/                   # pytest: post/ on small synthetic cases, mesh and 0/ stamps of the case scripts,
 │                            # cooling/ against closed-form solutions, its heat budget and the scenario runs
 ├── solver/interThermalFoam/
@@ -214,6 +220,46 @@ Liquid block x, y ∈ [0, 12] m at `liquidT` = 293.15 K (Steps 1–3) or
 | `left` (wall)   | `fixedValue (0 0 0)`          | `fixedFluxPressure`      | `zeroGradient`             | `zeroGradient` (adiabatic)       |
 | `right`, `top` (open)   | `pressureInletOutletVelocity` | `totalPressure p0 0` | `inletOutlet 0`       | `inletOutlet 277.15`             |
 | `frontAndBack` | `empty`                       | `empty`                  | `empty`                    | `empty`                          |
+
+### The real tank
+
+The tank of 15 January 1919 was a cylinder 90 ft in diameter with 48 ft 10 in
+of molasses (*Engineering News-Record*, 13 February 1919, p. 353), i.e.
+13.716 m in radius and 14.88 m deep, against the 12 m × 12 m block of
+Steps 1–5. `make run-tank` runs Step 5 with these dimensions in one of two
+geometries (`TANK_GEOMETRY`):
+
+```bash
+make run-tank MOLASSES_MU=low                            # wedge in case-tank-wedge-low
+make run-tank MOLASSES_MU=central
+make run-tank MOLASSES_MU=high
+make run-tank TANK_GEOMETRY=slice                        # case-tank-slice-central
+```
+
+| | `wedge` | `slice` |
+|---|---|---|
+| Spreading | radial | plane, as in Steps 1–5 |
+| Domain | 5° about the axis, radius 200 m | 400 m × 1 m |
+| Cells (x, y) | 394 × 136 | 788 × 136 |
+| x = 0 | axis (no wall) | wall |
+| Other patches | `front`, `back`: `wedge` | as in Step 5 |
+
+In both, Δx = 0.508 m (27 cells over the radius of the tank) and Δy grows by
+1.2 per cell from 2 mm at the bottom to 0.05 m, stays there up to y = 2.5 m,
+and grows to 0.5 m at the top of the molasses. The thin cells at the bottom
+are meant for the heat exchange with the ground. The output is written every
+0.5 s. `TANK_DY1` sets the first cell, `TANK_REFINE_X` divides Δx, and
+`GROUND`, `END_TIME` and `WRITE_INTERVAL` work as for `run-stepN`.
+
+`post/metrics.py` tells a wedge from its mesh points. Its x is then the
+radius, its volume that of the full circle (m³), and the reference is
+Huppert's axisymmetric current, r_N = 0.894 (g V³ t / 3ν)^(1/8), a
+current of fixed volume V; Ritter's front is planar and left out. Because a
+radial current thins faster, the table also gives the front at a depth of
+0.1 m; `--front-depth 0.1` plots it.
+
+The wedge is a tank that opens on all sides at once, without buildings or
+streets.
 
 ## Verification steps
 
