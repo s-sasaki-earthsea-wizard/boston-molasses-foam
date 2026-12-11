@@ -153,11 +153,10 @@ def test_frames_are_byte_reproducible(days, tmp_path) -> None:
     assert (tmp_path / "a.png").read_bytes() == (tmp_path / "b.png").read_bytes()
 
 
-@pytest.mark.parametrize("thickness", [0.02, 0.1, 0.5])
+@pytest.mark.parametrize("thickness", THICKNESSES)
 @pytest.mark.parametrize("k", [0, 235, 400, 720])
-def test_texts_do_not_overlap_or_leave_the_frame(thickness, k) -> None:
-    runs = [run_fields(Case(day, thickness)) for day in DAYS]
-    fig = animate.draw_frame(runs, k, "abc1234-dirty")
+def test_texts_do_not_overlap_or_leave_the_frame(layers, thickness, k) -> None:
+    fig = animate.draw_frame(layers[thickness], k, "abc1234-dirty")
     canvas = FigureCanvasAgg(fig)
     canvas.draw()
     renderer = canvas.get_renderer()

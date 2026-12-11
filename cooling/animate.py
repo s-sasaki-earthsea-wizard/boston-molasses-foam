@@ -174,7 +174,10 @@ def _draw_day(fig: Figure, fields: CaseFields, k: int, column: int) -> None:
          Normalize(*TEMPERATURE_RANGE))
     ax.axhline(0.0, color=pp.INK, lw=1.0)
     ax.set_ylim(-GROUND_SHOWN * 100.0, thickness)
-    ax.set_yticks([-GROUND_SHOWN * 100.0, 0.0, thickness], [f"−{GROUND_SHOWN * 100:g}", "street", f"{thickness:g}"])
+    ticks = {0.0: "street", thickness: f"{thickness:g}"}
+    if GROUND_SHOWN / (GROUND_SHOWN + fields.case.thickness) >= 0.15:  # else the labels run into each other
+        ticks[-GROUND_SHOWN * 100.0] = f"−{GROUND_SHOWN * 100:g}"
+    ax.set_yticks(list(ticks), list(ticks.values()))
 
     ax = axes["heat"]
     ax.grid(True, color=pp.GRIDLINE, linewidth=0.6)
