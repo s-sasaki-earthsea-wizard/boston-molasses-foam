@@ -24,6 +24,7 @@ include make/case.mk
 include make/post.mk
 include make/cooling.mk
 include make/verify.mk
+include make/tank.mk
 
 .PHONY: help clean clean-all test
 

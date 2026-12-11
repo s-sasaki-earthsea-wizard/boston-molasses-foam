@@ -1,0 +1,142 @@
+"""Tests of scripts/prepare_tank_case.sh: the inputs of the real tank (no OpenFOAM)."""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from post.foamio import read_entry, strip_comments
+
+ROOT = Path(__file__).resolve().parents[1]
+RADIUS = 90 * 0.3048 / 2  # 90 ft in diameter
+DEPTH = (48 * 12 + 10) * 0.0254  # 48 ft 10 in
+FIELDS = ("U", "p_rgh", "alpha.water", "T")
+
+
+def _prepare(case: Path, *args: str, **env: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["bash", str(ROOT / "scripts/prepare_tank_case.sh"), str(case), *args],
+                          check=False, capture_output=True, text=True, env={**os.environ, **env})
+
+
+def _faces(case: Path) -> np.ndarray:
+    """Face heights from cellsY and gradingY, as blockMesh builds them."""
+    text = (case / "system/blockMeshDict").read_text()
+    sections = [tuple(float(v) for v in s.split())
+                for s in re.findall(r"\(([^()]+)\)", read_entry(text, "gradingY"))]
+    assert sum(int(n) for _, n, _ in sections) == int(read_entry(text, "cellsY"))
+    faces = [0.0]
+    for length, n, ratio in sections:
+        widths = (ratio ** (1.0 / (n - 1))) ** np.arange(int(n)) if n > 1 else np.ones(1)
+        faces += list(faces[-1] + np.cumsum(length * widths / widths.sum()))
+    return np.array(faces)
+
+
+def _patches(text: str) -> dict[str, str]:
+    """Boundary conditions by patch, white space normalised."""
+    body = strip_comments(text)
+    body = body[body.index("boundaryField"):]
+    return {name: " ".join(bc.split()) for name, bc in re.findall(r"(\w+)\s*\{([^{}]*)\}", body)}
+
+
+@pytest.mark.parametrize("geometry", ["wedge", "slice"])
+def test_tank_lies_on_cell_faces(tmp_path: Path, geometry: str) -> None:
+    case = tmp_path / "tank"
+    result = _prepare(case, geometry)
+    assert result.returncode == 0, result.stderr
+    bmd = (case / "system/blockMeshDict").read_text()
+    dx = float(read_entry(bmd, "lengthX")) / int(read_entry(bmd, "cellsX"))
+    assert dx == pytest.approx(0.508)
+    assert RADIUS / dx == pytest.approx(round(RADIUS / dx), abs=1e-6)
+    faces = _faces(case)
+    assert faces[-1] == pytest.approx(20.0)
+    assert np.abs(faces - DEPTH).min() < 1e-4
+    sfd = (case / "system/setFieldsDict").read_text()
+    assert float(read_entry(sfd, "tankRadius")) == pytest.approx(RADIUS)
+    assert float(read_entry(sfd, "tankDepth")) == pytest.approx(DEPTH, abs=1e-4)
+    assert (case / "GEOMETRY").read_text() == geometry + "\n"
+
+
+@pytest.mark.parametrize("dy1", ["1e-3", "2e-3", "1e-2", "0.05"])
+def test_first_cell(tmp_path: Path, dy1: str) -> None:
+    case = tmp_path / "tank"
+    assert _prepare(case, "wedge", TANK_DY1=dy1).returncode == 0
+    widths = np.diff(_faces(case))
+    assert widths[0] == pytest.approx(float(dy1), rel=0.02)
+    # No jump between neighbours beyond the growth of the graded cells
+    assert max(np.maximum(widths[1:] / widths[:-1], widths[:-1] / widths[1:])) < 1.25
+
+
+def test_domains(tmp_path: Path) -> None:
+    for geometry, length in (("wedge", 200.0), ("slice", 400.0)):
+        assert _prepare(tmp_path / geometry, geometry).returncode == 0
+        text = (tmp_path / geometry / "system/blockMeshDict").read_text()
+        assert float(read_entry(text, "lengthX")) == pytest.approx(length, rel=1e-3)
+
+
+def test_refinement_along_x_keeps_the_length(tmp_path: Path) -> None:
+    for name, env in (("one", {}), ("two", {"TANK_REFINE_X": "2"})):
+        assert _prepare(tmp_path / name, "wedge", **env).returncode == 0
+    one, two = ((tmp_path / n / "system/blockMeshDict").read_text() for n in ("one", "two"))
+    assert read_entry(one, "lengthX") == read_entry(two, "lengthX")
+    assert int(read_entry(two, "cellsX")) == 2 * int(read_entry(one, "cellsX"))
+
+
+def test_step5_molasses_and_numerics(tmp_path: Path) -> None:
+    case = tmp_path / "tank"
+    assert _prepare(case, "wedge", "high").returncode == 0
+    tp = (case / "constant/transportProperties").read_text()
+    assert read_entry(tp, "activeStep") == "5"
+    assert read_entry(tp, "viscosityVariant") == "high"
+    cd = (case / "system/controlDict").read_text()
+    assert read_entry(cd, "endTime") == "600" and read_entry(cd, "writeInterval") == "0.5"
+    assert (case / "system/fvSchemes").read_text() == (ROOT / "case/system/fvSchemes").read_text()
+    assert (case / "system/fvSolution").read_text().count("minIter") == 1
+    assert _patches((case / "0.orig/T").read_text())["bottom"].startswith("type zeroGradient;")
+
+
+def test_ground_reaches_the_wedge(tmp_path: Path) -> None:
+    assert _prepare(tmp_path / "tank", "wedge", GROUND="granite").returncode == 0
+    bottom = _patches((tmp_path / "tank/0.orig/T").read_text())["bottom"]
+    assert bottom == "type fixedValue; value uniform 276.8907;"
+
+
+@pytest.mark.parametrize("name", FIELDS)
+def test_wedge_has_the_boundary_conditions_of_the_slice(name: str) -> None:
+    """Except for the wall of the slice and its two planes."""
+    case = _patches((ROOT / "case/0.orig" / name).read_text())
+    wedge = _patches((ROOT / "tank/wedge/0.orig" / name).read_text())
+    for patch in ("right", "top"):
+        assert wedge.pop(patch) == case[patch]
+    # The entries of T that set_step.sh changes may differ
+    if name == "T":
+        wedge.pop("bottom")
+    else:
+        assert wedge.pop("bottom") == case["bottom"]
+    assert wedge == {"axis": "type empty;", "front": "type wedge;", "back": "type wedge;"}
+
+
+def test_changing_the_geometry_replaces_the_inputs(tmp_path: Path) -> None:
+    case = tmp_path / "tank"
+    assert _prepare(case, "wedge").returncode == 0
+    assert _prepare(case, "slice").returncode == 0
+    assert "left" in _patches((case / "0.orig/U").read_text())
+    assert "wedge" not in strip_comments((case / "system/blockMeshDict").read_text())
+
+
+@pytest.mark.parametrize(("geometry", "env", "message"), [
+    ("cone", {}, "GEOMETRY must be wedge or slice"),
+    ("wedge", {"TANK_DY1": "0"}, "TANK_DY1 must be a positive number"),
+    ("wedge", {"TANK_DY1": "0.06"}, "TANK_DY1 must not exceed 0.05 m"),
+    ("wedge", {"TANK_REFINE_X": "1.5"}, "TANK_REFINE_X must be a whole number"),
+    ("wedge", {"END_TIME": "abc"}, "END_TIME must be a positive number"),
+])
+def test_invalid_settings_write_nothing(tmp_path: Path, geometry: str, env: dict[str, str], message: str) -> None:
+    result = _prepare(tmp_path / "tank", geometry, **env)
+    assert result.returncode != 0
+    assert message in result.stderr
+    assert not (tmp_path / "tank").exists()
