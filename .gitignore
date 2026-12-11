@@ -21,6 +21,9 @@ case/*.foam
 # No trailing slash, so that symlinks to another disk are ignored as well
 /case-*
 
+# Frames and videos of make cooling-anim (may be a symlink as well)
+/anim-*
+
 # Python environment of post/ (uv)
 .venv/
 __pycache__/
