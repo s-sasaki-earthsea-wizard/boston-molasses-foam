@@ -12,13 +12,19 @@ from matplotlib.collections import QuadMesh
 from cooling import animate
 from cooling.fields import run_fields
 from cooling.properties import MOLASSES
-from cooling.scenario import TIME_STEP, Case, run_case
+from cooling.scenario import THICKNESSES, TIME_STEP, Case, run_case
 from cooling.weather import DAYS
 
 
 @pytest.fixture(scope="module")
-def days():
-    return [run_fields(Case(day, 0.1)) for day in DAYS]
+def layers():
+    """Both days for every layer of the scenario runs."""
+    return {h: [run_fields(Case(day, h)) for day in DAYS] for h in THICKNESSES}
+
+
+@pytest.fixture(scope="module")
+def days(layers):
+    return layers[0.1]
 
 
 def test_fields_agree_with_the_scenario_run(days) -> None:
@@ -71,9 +77,15 @@ def test_labels_of_temperatures_and_ratios() -> None:
     assert [animate._ratio_label(v) for v in (0.125, 0.5, 1, 8)] == ["×1/8", "×1/2", "×1", "×8"]
 
 
-def test_scales_hold_both_days_and_refuse_what_leaves_them(days) -> None:
-    for fields in days:
-        animate.check_scales(fields)
+def test_scales_hold_every_layer_of_the_scenario(layers) -> None:
+    for runs in layers.values():
+        for fields in runs:
+            animate.check_scales(fields)
+    # The coldest layer lies between them (-5.16 degC)
+    animate.check_scales(run_fields(Case("winter", 0.06)))
+
+
+def test_scales_refuse_what_leaves_them(days) -> None:
     with pytest.raises(ValueError, match="viscosity ratio"):
         animate.check_scales(replace(days[0], ratio=days[0].ratio * 10.0))
     with pytest.raises(ValueError, match="temperature"):

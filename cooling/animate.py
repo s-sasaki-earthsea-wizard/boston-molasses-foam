@@ -48,7 +48,7 @@ VISCOSITY_CMAP = LinearSegmentedColormap.from_list(
 )
 VISCOSITY_RANGE = (0.1, 10.0)
 VISCOSITY_TICKS = (1 / 8, 1 / 4, 1 / 2, 1, 2, 4, 8)
-TEMPERATURE_RANGE = (-5.0, 60.0)  # [degC]
+TEMPERATURE_RANGE = (-6.0, 60.0)  # [degC]; layers of 5-6 cm get coldest, -5.2 degC in January
 TEMPERATURE_TICKS = (0, 20, 40, 60)
 HEAT_RANGE = (-620.0, 950.0)  # [W/m2]; the flux from the ground starts below it
 HEAT_TICKS = (-500, 0, 500)
