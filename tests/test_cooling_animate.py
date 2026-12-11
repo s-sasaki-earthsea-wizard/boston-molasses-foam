@@ -9,11 +9,11 @@ import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.collections import QuadMesh
 
-from cooling import animate
+from cooling import animate, sun
 from cooling.fields import run_fields
 from cooling.properties import MOLASSES
 from cooling.scenario import THICKNESSES, TIME_STEP, Case, run_case
-from cooling.weather import DAYS
+from cooling.weather import COLLAPSE_HOUR, DAYS
 
 
 @pytest.fixture(scope="module")
@@ -90,8 +90,20 @@ def test_scales_refuse_what_leaves_them(days) -> None:
         animate.check_scales(replace(days[0], ratio=days[0].ratio * 10.0))
     with pytest.raises(ValueError, match="temperature"):
         animate.check_scales(replace(days[0], temperature=days[0].temperature - 20.0))
-    with pytest.raises(ValueError, match="surface heat"):
-        animate.check_scales(replace(days[0], heat={**days[0].heat, "sun": days[0].heat["sun"] + 1000.0}))
+    for source, shift in (("sun", 1000.0), ("air and sky", -1000.0)):
+        with pytest.raises(ValueError, match="surface heat"):
+            animate.check_scales(replace(days[0], heat={**days[0].heat, source: days[0].heat[source] + shift}))
+    # A cell of the ground alone counts where it is shown, and not below
+    top = days[0].first_molasses - 1
+    for cell, refused in ((top, True), (0, False)):
+        temperature = days[0].temperature.copy()
+        temperature[360, cell] = 273.15 + 70.0
+        changed = replace(days[0], temperature=temperature)
+        if refused:
+            with pytest.raises(ValueError, match="temperature"):
+                animate.check_scales(changed)
+        else:
+            animate.check_scales(changed)
 
 
 def _maps(fig) -> list[QuadMesh]:
@@ -145,6 +157,24 @@ def test_the_texts_and_curves_show_the_values_of_the_run(days) -> None:
         for line in ax.lines:
             if line.get_label() in f.heat:
                 np.testing.assert_array_equal(line.get_ydata(), f.heat[line.get_label()][: k + 1])
+
+
+def test_sunset_appears_at_sunset(days) -> None:
+    sunsets = [sun.sunset(f2.day, f2.site) - COLLAPSE_HOUR for f2 in DAYS.values()]
+    for column, sunset in enumerate(sunsets):
+        for k, shown in ((int(np.floor(sunset * 60)), False), (int(np.ceil(sunset * 60)), True)):
+            fig = animate.draw_frame(days, k)
+            panels = [ax for ax in fig.axes if ax.get_ylim() == animate.HEAT_RANGE]
+            ax = panels[column]
+            assert [t.get_text() for t in ax.texts] == (["sunset"] if shown else [])
+            at_sunset = [ax2 for ax2 in fig.axes for line in ax2.lines
+                         if list(line.get_xdata()) == pytest.approx([sunset, sunset], abs=1e-9)]
+            assert len(at_sunset) == (3 if shown else 0)
+
+
+def test_the_footer_names_the_revision(days) -> None:
+    for revision, text in (("abc1234", "cooling/ at abc1234:"), ("", "cooling/ at working tree:")):
+        assert any(text in t.get_text() for t in animate.draw_frame(days, 0, revision).texts)
 
 
 def test_a_frame_needs_two_days_with_the_same_layer(layers) -> None:
