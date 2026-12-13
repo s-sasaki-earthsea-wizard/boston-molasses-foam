@@ -849,7 +849,16 @@ cools the liquid.
   not a measurement. It is most likely numerical: Step 4 on square cells
   shows no such layer while the current is several cells deep, and the air in
   the first cell depends on the cell size (central at 120 s: 3.4 cm in a
-  0.1 m first cell, 2.2 cm in a 0.05 m one). The cause has not been traced.
+  0.1 m first cell, 2.2 cm in a 0.05 m one). Cause: the no-slip ground holds
+  back the lowest row of cells at the front, the rows above close over the air
+  in it, and one velocity per cell keeps it there. A first cell of 2 mm makes
+  it worse: a thin sheet of molasses shoots ahead on a film of air. A ground
+  that brakes only the wet cells (tested, not adopted) wets it on the 0.05 m
+  cell, and there the planar 0.25 m front at 60 s is 5–8 % shorter; it does
+  not stop the sheet at 2 mm. The runs keep the no-slip ground and a 50 mm
+  first cell, and the VOF runs leave out the heat exchange with the ground
+  (#6; details on the wiki page
+  [Air under the molasses](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/wiki/Air-under-the-molasses)).
 - The vertical open boundary (`right`, `p_rgh = 0`) acts as a free overfall;
   fine for the supercritical dam-break front, not for subcritical outflow.
 - Air-side convection/turbulence and radiation are not modelled in the VOF
