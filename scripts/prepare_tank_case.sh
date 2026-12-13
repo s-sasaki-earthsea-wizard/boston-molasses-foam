@@ -10,8 +10,9 @@
 #   GEOMETRY  wedge: 5 degrees of the cylindrical tank, radial spreading;
 #             slice: 2D, as in Step 5, with the radius and depth of the tank
 #   VARIANT   molasses viscosity: low, central (default) or high
-#   TANK_DY1  height of the first cell at the bottom [m] (default 2e-3, at
-#             most 0.05, the cell size up to y = 2.5 m)
+#   TANK_DY1  height of the first cell at the bottom [m] (default 0.05, the
+#             cell size up to y = 2.5 m, which is also the most; a thinner
+#             first cell grows by 1.2 per cell up to 0.05 m)
 #   TANK_REFINE_X  whole number that divides the 0.508 m cells along x
 #             (default 1)
 #   END_TIME, WRITE_INTERVAL  run time and output interval [s] (600, 0.5)
@@ -33,7 +34,7 @@ TEMPLATE="${ROOT_DIR}/tank"
 source "${SCRIPT_DIR}/case_lib.sh"
 
 usage() {
-    sed -n '3,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -43,7 +44,7 @@ usage() {
 DST="$1"
 GEOMETRY="$2"
 VARIANT="${3:-central}"
-TANK_DY1="${TANK_DY1:-2e-3}"
+TANK_DY1="${TANK_DY1:-0.05}"
 TANK_REFINE_X="${TANK_REFINE_X:-1}"
 END_TIME="${END_TIME:-600}"
 WRITE_INTERVAL="${WRITE_INTERVAL:-0.5}"

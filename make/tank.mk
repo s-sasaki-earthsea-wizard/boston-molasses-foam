@@ -4,11 +4,13 @@
 #   run-tank    the tank in TANK_DIR (scripts/prepare_tank_case.sh), 600 s:
 #               TANK_GEOMETRY=wedge (radial spreading) or slice (2D, as in
 #               Step 5), MOLASSES_MU=low|central|high; TANK_DY1 is the first
-#               cell at the bottom, TANK_REFINE_X divides the cells along x
+#               cell at the bottom (default 0.05 m), TANK_REFINE_X divides
+#               the cells along x
 #   readme-tank fronts (at 0.1 m) and depth profiles of the tank runs
-#               README_TANK_DIRS (finished runs only)
+#               README_TANK_DIRS (finished runs only), the 600 s runs of the
+#               README with the default first cell
 #
-# Example: make run-tank MOLASSES_MU=high
+# Example: make run-tank MOLASSES_MU=high TANK_DIR=case-tank-wedge-high-dy50-600s
 #          make run-tank TANK_GEOMETRY=slice
 # -----------------------------------------------------------------------------
 
@@ -18,7 +20,8 @@ TANK_DY1      ?=
 TANK_REFINE_X ?=
 GROUND        ?=
 
-README_TANK_DIRS ?= case-tank-slice-central case-tank-wedge-low case-tank-wedge-central case-tank-wedge-high
+README_TANK_DIRS ?= case-tank-slice-central-dy50-600s case-tank-wedge-low-dy50-600s \
+	case-tank-wedge-central-dy50-600s case-tank-wedge-high-dy50-600s
 README_TANK_T    := 30 120 300 600
 README_TANK_ARGS := --require-finished --front-at $(README_TANK_T) --huppert \
 	--plot docs/media/fronts-tank.svg --front-depth 0.1 \

@@ -28,7 +28,7 @@ scale   1;
 
 lengthX         200.152;            // [m]
 cellsX          394;
-cellsY          136;
+cellsY          123;
 gradingY        1;
 
 halfWidth       #eval{ $lengthX * tan(degToRad(2.5)) };

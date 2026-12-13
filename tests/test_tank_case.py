@@ -71,6 +71,15 @@ def test_first_cell(tmp_path: Path, dy1: str) -> None:
     assert max(np.maximum(widths[1:] / widths[:-1], widths[:-1] / widths[1:])) < 1.25
 
 
+def test_default_first_cell(tmp_path: Path) -> None:
+    # 0.05 m, the cells of Step 5 up to y = 2.5 m, with no graded section (#6)
+    case = tmp_path / "tank"
+    assert _prepare(case, "wedge").returncode == 0
+    widths = np.diff(_faces(case))
+    assert widths[:50] == pytest.approx(np.full(50, 0.05))
+    assert int(read_entry((case / "system/blockMeshDict").read_text(), "cellsY")) == 123
+
+
 def test_domains(tmp_path: Path) -> None:
     for geometry, length in (("wedge", 200.0), ("slice", 400.0)):
         assert _prepare(tmp_path / geometry, geometry).returncode == 0
