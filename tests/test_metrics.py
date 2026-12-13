@@ -542,6 +542,47 @@ def test_slice_and_wedge_share_a_plot(tmp_path: Path, figures: list) -> None:
     assert sum("Ritter" in t for t in _legend_texts(figures[0])) == 1
 
 
+@pytest.mark.parametrize(("geometries", "above"), [(("slice",), False), (("slice", "wedge"), True)])
+def test_legend_above_the_axes_with_a_wedge(tmp_path: Path, figures: list, geometries: tuple[str, ...],
+                                            above: bool) -> None:
+    """The radial fronts stay low, so with a wedge the legend goes above the axes."""
+    cases = [_tank_case(tmp_path, g) for g in geometries]
+    metrics.plot_fronts([evaluate(c) for c in cases], [load_case(c) for c in cases], tmp_path / "f.svg")
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    (ax,) = figures[0].axes
+    renderer = FigureCanvasAgg(figures[0]).get_renderer()
+    legend = ax.get_legend().get_window_extent(renderer)
+    axes = ax.get_window_extent(renderer)
+    assert (legend.y0 >= axes.y1) == above
+
+
+@pytest.mark.parametrize(("names", "lines"), [(("case-step5-low", "case-step5-high"), 1),
+                                              (("case-tank-slice-central-dy50-600s", "case-tank-wedge-low-dy50-600s",
+                                                "case-tank-wedge-central-dy50-600s",
+                                                "case-tank-wedge-high-dy50-600s"), 2)])
+def test_footer_wraps_long_run_lists(tmp_path: Path, names: tuple[str, ...], lines: int) -> None:
+    """A footer that does not fit one line wraps, and stays inside the figure."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    fig = Figure(figsize=(8.0, 4.4))
+    fig.subplots()
+
+    class _Result:
+        def __init__(self, case: str) -> None:
+            self.case = case
+
+    metrics._save(fig, [_Result(n) for n in names], tmp_path / "f.png")
+    footer = fig.texts[-1]
+    assert footer.get_text().count("\n") == lines - 1
+    assert all(n in footer.get_text().replace("\n", " ") for n in names)
+    renderer = FigureCanvasAgg(fig).get_renderer()
+    box = footer.get_window_extent(renderer)
+    assert box.x1 <= fig.bbox.x1
+    assert box.y1 <= fig.axes[0].get_tightbbox(renderer).y0
+
+
 def test_profiles_of_a_wedge_name_the_radius(tmp_path: Path, figures: list) -> None:
     case = _tank_case(tmp_path, "wedge")
     metrics.plot_profiles([evaluate(case, profile_times=(600.0,))], [load_case(case)], tmp_path / "p.svg",

@@ -41,6 +41,7 @@ import json
 import math
 import re
 import sys
+import textwrap
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -59,6 +60,7 @@ HUPPERT_FROM = 5.0  # [s] Huppert curves are drawn from this time on
 OUTLET_ALPHA = 1e-3  # the outlet (last) column counts as wetted once it holds more liquid
 CORE_ALPHA = 0.99  # cells counted as liquid for the cooling
 OUTLET_MARGIN = 1.0  # [m] plotted fronts end this close to the outlet
+FOOTER_WIDTH = 120  # [characters] footer lines of the figures
 READ_THREADS = 16  # concurrent reads (network shares are latency-bound)
 FILM_MARGIN = 20.0  # [m] film check: columns this far from the wall and the front
 FILM_SLOPE_HALF = 10.0  # [m] film check: half window of the surface-slope fit
@@ -683,9 +685,13 @@ def _save(fig, results: list[CaseMetrics], out: Path) -> None:
     from post import plot as pp
 
     runs = ", ".join(Path(m.case).name for m in results)
-    fig.text(0.01, 0.01, f"OpenFOAM v2312, interThermalFoam; runs: {runs}", color=pp.INK_MUTED,
-             fontsize=6.5, va="bottom")
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    # Wrapped when the runs do not fit on one line of the 8 in wide figures;
+    # each extra line raises the axes by about one line of text (9 pt)
+    lines = textwrap.wrap(f"OpenFOAM v2312, interThermalFoam; runs: {runs}", FOOTER_WIDTH,
+                          break_on_hyphens=False)
+    fig.text(0.01, 0.01, "\n".join(lines), color=pp.INK_MUTED, fontsize=6.5, va="bottom")
+    bottom = 0.03 + (len(lines) - 1) * 9.0 / (72.0 * fig.get_figheight())
+    fig.tight_layout(rect=(0, bottom, 1, 1))
     out.parent.mkdir(parents=True, exist_ok=True)
     metadata = {"Date": None} if out.suffix == ".svg" else None
     fig.savefig(out, dpi=150, metadata=metadata)
@@ -790,7 +796,12 @@ def plot_fronts(
     handles, _ = ax.get_legend_handles_labels()
     if drawn:
         handles.append(_huppert_handle(1.2, f"viscous current, depth ≥ {depth:g} m"))
-    ax.legend(handles=handles, loc="lower right", fontsize=7.5)
+    if any(m.axisymmetric for m in results):
+        # Above the axes: the radial fronts stay low, where the legend sat
+        ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1.02), fontsize=7.5,
+                  ncols=2, frameon=False)
+    else:
+        ax.legend(handles=handles, loc="lower right", fontsize=7.5)
     _save(fig, results, out)
 
 
