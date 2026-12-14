@@ -158,12 +158,21 @@ def test_changing_the_geometry_replaces_the_inputs(tmp_path: Path) -> None:
     assert "wedge" not in strip_comments((case / "system/blockMeshDict").read_text())
 
 
+# Settings checked by set_step.sh, after the inputs are built
+LATE_CHECKS = [
+    (("slice", "bogus"), {}, "viscosity variant must be low, central or high"),
+    (("slice",), {"GROUND": "concrete"}, "GROUND must be none or granite"),
+    (("slice",), {"GROUND_T": "-5"}, "GROUND_T must be a positive number"),
+]
+
+
 @pytest.mark.parametrize(("args", "env", "message"), [
     (("cone",), {}, "GEOMETRY must be wedge or slice"),
     (("wedge",), {"TANK_DY1": "0"}, "TANK_DY1 must be a positive number"),
     (("wedge",), {"TANK_DY1": "0.06"}, "TANK_DY1 must not exceed 0.05 m"),
     (("wedge",), {"TANK_REFINE_X": "1.5"}, "TANK_REFINE_X must be a whole number"),
     (("wedge",), {"END_TIME": "abc"}, "END_TIME must be a positive number"),
+    *LATE_CHECKS,
 ])
 def test_invalid_settings_write_nothing(tmp_path: Path, args: tuple[str, ...], env: dict[str, str],
                                         message: str) -> None:
@@ -171,6 +180,19 @@ def test_invalid_settings_write_nothing(tmp_path: Path, args: tuple[str, ...], e
     assert result.returncode != 0
     assert message in result.stderr
     assert not (tmp_path / "tank").exists()
+
+
+@pytest.mark.parametrize(("args", "env", "message"), LATE_CHECKS)
+def test_invalid_settings_leave_a_case_as_it_was(tmp_path: Path, args: tuple[str, ...], env: dict[str, str],
+                                                 message: str) -> None:
+    """A bad setting must not mix the inputs of two runs in a case that holds results."""
+    case = tmp_path / "tank"
+    assert _prepare(case, "wedge", "high").returncode == 0
+    before = _snapshot(case)
+    result = _prepare(case, *args, **env)
+    assert result.returncode != 0
+    assert message in result.stderr
+    assert _snapshot(case) == before
 
 
 @pytest.mark.parametrize("geometry", ["wedge", "slice"])

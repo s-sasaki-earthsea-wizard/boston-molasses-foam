@@ -24,6 +24,9 @@
 # molasses set by set_step.sh (SET_DOMAIN=no), the domain and the liquid
 # block set here, and tank/wedge/ in place of the slice's mesh and boundary
 # conditions for the wedge. GEOMETRY is recorded in DST/GEOMETRY for post/.
+# The inputs are built in a scratch directory and copied to DST only once
+# every setting has passed its checks (those of set_step.sh included), so a
+# bad setting leaves DST as it was.
 # -----------------------------------------------------------------------------
 set -euo pipefail
 
@@ -35,7 +38,7 @@ TEMPLATE="${ROOT_DIR}/tank"
 source "${SCRIPT_DIR}/case_lib.sh"
 
 usage() {
-    sed -n '3,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -121,35 +124,46 @@ GRADING_Y+=" ($(awk -v a="${DEPTH}" -v b="${Y_BULK}" 'BEGIN { printf "%.12g", a 
 GRADING_Y+=" ($(awk -v a="${HEIGHT}" -v b="${DEPTH}" 'BEGIN { printf "%.12g", a - b }') ${AIR_CELLS} 1))"
 CELLS_Y=$((N_A + N_B + UPPER_CELLS + AIR_CELLS))
 
-echo "Preparing the tank (${GEOMETRY}) in ${DST}"
+# Build the inputs in STAGE; set_step.sh checks VARIANT, GROUND and GROUND_T
+STAGE="$(mktemp -d "${TMPDIR:-/tmp}/tank-case.XXXXXX")"
+trap 'rm -rf "${STAGE}"' EXIT
+echo "Preparing the tank (${GEOMETRY}) for ${DST} in ${STAGE}"
+mkdir -p "${STAGE}/system" "${STAGE}/constant"
+if [[ "${GEOMETRY}" == wedge ]]; then
+    cp -rp "${TEMPLATE}/wedge/0.orig" "${STAGE}/"
+    cp -p "${TEMPLATE}/wedge/system/blockMeshDict" "${STAGE}/system/"
+else
+    cp -rp "${ROOT_DIR}/case/0.orig" "${STAGE}/"
+    cp -p "${ROOT_DIR}/case/system/blockMeshDict" "${STAGE}/system/"
+fi
+cp -p "${TEMPLATE}/system/setFieldsDict" "${STAGE}/system/"
+cp -p "${ROOT_DIR}/case/system/controlDict" "${ROOT_DIR}/case/system/fvSchemes" \
+    "${ROOT_DIR}/case/system/fvSolution" "${STAGE}/system/"
+cp -p "${ROOT_DIR}/case/constant/g" "${ROOT_DIR}/case/constant/transportProperties" "${STAGE}/constant/"
+
+set_final_min_iter "${STAGE}/system/fvSolution"
+
+set_key "${STAGE}/system/blockMeshDict" lengthX "${LENGTH_X}"
+set_key "${STAGE}/system/blockMeshDict" cellsX "${CELLS_X}"
+set_key "${STAGE}/system/blockMeshDict" cellsY "${CELLS_Y}"
+set_key "${STAGE}/system/blockMeshDict" gradingY "${GRADING_Y}"
+set_key "${STAGE}/system/setFieldsDict" tankRadius "${RADIUS}"
+set_key "${STAGE}/system/setFieldsDict" tankDepth "${DEPTH}"
+set_key "${STAGE}/system/controlDict" endTime "${END_TIME}"
+set_key "${STAGE}/system/controlDict" writeInterval "${WRITE_INTERVAL}"
+
+GROUND="${GROUND}" GROUND_T="${GROUND_T}" SET_DOMAIN=no bash "${SCRIPT_DIR}/set_step.sh" 5 "${STAGE}" "${VARIANT}"
+
+echo "${GEOMETRY}" > "${STAGE}/GEOMETRY"
+
+# Every check passed: copy the inputs, keeping their timestamps
+echo "Copying the inputs to ${DST}"
 mkdir -p "${DST}/system" "${DST}/constant"
 rm -rf "${DST}/0.orig"
-if [[ "${GEOMETRY}" == wedge ]]; then
-    cp -rp "${TEMPLATE}/wedge/0.orig" "${DST}/"
-    cp -p "${TEMPLATE}/wedge/system/blockMeshDict" "${DST}/system/"
-else
-    cp -rp "${ROOT_DIR}/case/0.orig" "${DST}/"
-    cp -p "${ROOT_DIR}/case/system/blockMeshDict" "${DST}/system/"
-fi
-cp -p "${TEMPLATE}/system/setFieldsDict" "${DST}/system/"
-cp -p "${ROOT_DIR}/case/system/controlDict" "${ROOT_DIR}/case/system/fvSchemes" \
-    "${ROOT_DIR}/case/system/fvSolution" "${DST}/system/"
-cp -p "${ROOT_DIR}/case/constant/g" "${ROOT_DIR}/case/constant/transportProperties" "${DST}/constant/"
-
-set_final_min_iter "${DST}/system/fvSolution"
-
-set_key "${DST}/system/blockMeshDict" lengthX "${LENGTH_X}"
-set_key "${DST}/system/blockMeshDict" cellsX "${CELLS_X}"
-set_key "${DST}/system/blockMeshDict" cellsY "${CELLS_Y}"
-set_key "${DST}/system/blockMeshDict" gradingY "${GRADING_Y}"
-set_key "${DST}/system/setFieldsDict" tankRadius "${RADIUS}"
-set_key "${DST}/system/setFieldsDict" tankDepth "${DEPTH}"
-set_key "${DST}/system/controlDict" endTime "${END_TIME}"
-set_key "${DST}/system/controlDict" writeInterval "${WRITE_INTERVAL}"
-
-GROUND="${GROUND}" GROUND_T="${GROUND_T}" SET_DOMAIN=no bash "${SCRIPT_DIR}/set_step.sh" 5 "${DST}" "${VARIANT}"
-
-echo "${GEOMETRY}" > "${DST}/GEOMETRY"
+cp -rp "${STAGE}/0.orig" "${DST}/"
+cp -p "${STAGE}/system/"* "${DST}/system/"
+cp -p "${STAGE}/constant/"* "${DST}/constant/"
+cp -p "${STAGE}/GEOMETRY" "${DST}/"
 
 # Stamps of make/case.mk: the copied inputs keep their timestamps, which can
 # be older than a mesh or 0/ made from other inputs
