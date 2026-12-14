@@ -7,7 +7,9 @@
 #   [SET_DOMAIN=yes|no] scripts/set_step.sh <1|2|3|4|5> [CASE_DIR] [VARIANT]
 #
 #   CASE_DIR defaults to case. VARIANT selects the molasses viscosity of
-#   Steps 4-5: low, central (default) or high; Steps 1-3 accept only central.
+#   Steps 4-5: low, central (default), high, jan-sharp-exp2, jan-sharp-est,
+#   jul-bs78 or jul-andrade (see "Liquid properties" below); Steps 1-3
+#   accept only central.
 #   MESH_REFINE (default 1) multiplies the cell numbers of the step's mesh;
 #   END_TIME and WRITE_INTERVAL override the step's endTime / writeInterval.
 #   GROUND sets the bottom of T: none (default, adiabatic) or granite (fixed
@@ -44,7 +46,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 usage() {
-    sed -n '3,39p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,41p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -67,8 +69,8 @@ if [[ ! "${STEP}" =~ ^[1-5]$ ]]; then
     echo "Error: step must be 1, 2, 3, 4 or 5 (got '${STEP}')" >&2
     usage 1
 fi
-if [[ ! "${VARIANT}" =~ ^(low|central|high)$ ]]; then
-    echo "Error: viscosity variant must be low, central or high (got '${VARIANT}')" >&2
+if [[ ! "${VARIANT}" =~ ^(low|central|high|jan-sharp-exp2|jan-sharp-est|jul-bs78|jul-andrade)$ ]]; then
+    echo "Error: viscosity variant must be low, central, high, jan-sharp-exp2, jan-sharp-est, jul-bs78 or jul-andrade (got '${VARIANT}')" >&2
     usage 1
 fi
 if [[ "${STEP}" -lt 4 && "${VARIANT}" != central ]]; then
@@ -136,6 +138,21 @@ WATER_TINIT=293.15    # [K]
 #          48-129 Pa s when moved from 30 to 10 degC with this B.
 #          B is the same in all three; it hardly matters until cooling is
 #          resolved
+#          The three are January (10 degC). Four thinner variants, named
+#          <month>-<source>, cover the thin end (wiki "Molasses properties"):
+#            jan-sharp-exp2  3.7 Pa s  Sharp et al. (2016) slides, Exp 2 at
+#                                      10 degC, 1.5 1/s, read off the plot
+#            jan-sharp-est   6 Pa s    Sharp et al. (2016) slides, low end of
+#                                      their 6-30 Pa s at the collapse
+#            jul-bs78        8.0 Pa s  Broadfoot & Steindl at 31.4 degC (July
+#                                      air at 12:40 + 5 degC, cooling column),
+#                                      78 % dry substance, 40 % purity, 10 1/s
+#            jul-andrade     6.7 Pa s  central moved from 10 to 31.4 degC with
+#                                      this B (an extrapolation: B is fitted
+#                                      at 0-10 degC)
+#          Only mu0 changes: the July variants keep the January temperatures
+#          (liquid TINIT, air 277.15 K in 0.orig/T), since the liquid cools
+#          by at most 0.013 K in 600 s, so the start viscosity sets the flow.
 #   B      x3 from 10 to 0 degC (Sharp et al. 2016), Ea ~ 71 kJ/mol
 #   rho    Rouillard (1985), Brix 80 at 10 degC
 #   Cp     Janovskii & Archangelskii (1928) / Rouillard (1985), 78-80 % dry
@@ -146,6 +163,10 @@ MOLASSES_RHO=1430     # [kg/m3]
 MOLASSES_MU0_LOW=20       # [Pa s] at T0
 MOLASSES_MU0_CENTRAL=55   # [Pa s] at T0
 MOLASSES_MU0_HIGH=200     # [Pa s] at T0
+MOLASSES_MU0_JAN_SHARP_EXP2=3.7  # [Pa s] at T0
+MOLASSES_MU0_JAN_SHARP_EST=6     # [Pa s] at T0
+MOLASSES_MU0_JUL_BS78=8.0        # [Pa s] at T0
+MOLASSES_MU0_JUL_ANDRADE=6.7     # [Pa s] at T0
 MOLASSES_CP=2050      # [J/kg/K]
 MOLASSES_KAPPA=0.31   # [W/m/K]
 MOLASSES_B=8.5e3      # [K]
@@ -195,6 +216,10 @@ case "${STEP}" in
             low)     MU0=${MOLASSES_MU0_LOW} ;;
             central) MU0=${MOLASSES_MU0_CENTRAL} ;;
             high)    MU0=${MOLASSES_MU0_HIGH} ;;
+            jan-sharp-exp2) MU0=${MOLASSES_MU0_JAN_SHARP_EXP2} ;;
+            jan-sharp-est)  MU0=${MOLASSES_MU0_JAN_SHARP_EST} ;;
+            jul-bs78)       MU0=${MOLASSES_MU0_JUL_BS78} ;;
+            jul-andrade)    MU0=${MOLASSES_MU0_JUL_ANDRADE} ;;
         esac
         RHO=${MOLASSES_RHO}; CP=${MOLASSES_CP}
         KAPPA=${MOLASSES_KAPPA}; B=${MOLASSES_B}; SIGMA=${MOLASSES_SIGMA}

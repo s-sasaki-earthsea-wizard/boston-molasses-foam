@@ -18,6 +18,8 @@ MESH_FILE     := $(CASE_DIR)/constant/polyMesh/.stamp
 INIT_FILE     := $(CASE_DIR)/0/.stamp
 STEPS         := 1 2 3 4 5
 # Molasses viscosity of Steps 4-5 (scripts/set_step.sh): low, central or high
+# (January, Broadfoot & Steindl), or the thin variants jan-sharp-exp2 (3.7 Pa s),
+# jan-sharp-est (6), jul-bs78 (8.0) and jul-andrade (6.7)
 MOLASSES_MU   ?= central
 # Mesh refinement factor of the step's mesh (cell numbers x MESH_REFINE) and
 # overrides of the step's endTime / writeInterval (empty: the step's values)
@@ -46,7 +48,7 @@ $(INIT_FILE): $(MESH_FILE) $(CASE_DIR)/system/setFieldsDict $(wildcard $(CASE_DI
 run-step1: ## Step 1: isothermal water dam-break
 run-step2: ## Step 2: water + heat exchange with the atmosphere
 run-step3: ## Step 3: water + temperature-dependent viscosity
-run-step4: ## Step 4: molasses wave stage (MOLASSES_MU=low|central|high, default central)
+run-step4: ## Step 4: molasses wave stage (MOLASSES_MU=low|central|high|jan-*|jul-*, default central)
 run-step5: ## Step 5: molasses spreading, 400 m, bottom-refined mesh, 600 s (MOLASSES_MU)
 
 # set_step.sh may change the domain and mesh, so the mesh and 0/ are brought

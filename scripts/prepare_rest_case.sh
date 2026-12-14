@@ -7,7 +7,8 @@
 #   [GROUND=granite] [GROUND_T=T] scripts/prepare_rest_case.sh DST [VARIANT]
 #
 #   DST       case directory to write (created; its results are left alone)
-#   VARIANT   molasses viscosity: low, central (default) or high
+#   VARIANT   molasses viscosity: low, central (default), high or one of the
+#             thin variants of set_step.sh
 #   REST_DY1  height of the first cell at the bottom [m] (default 1e-3, at
 #             most 0.05, the cell size away from the bottom)
 #   REST_DEPTH  depth of the layer [m] (default 0.6, below 0.9), moved to the

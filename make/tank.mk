@@ -3,7 +3,9 @@
 #
 #   run-tank    the tank in TANK_DIR (scripts/prepare_tank_case.sh), 600 s:
 #               TANK_GEOMETRY=wedge (radial spreading) or slice (2D, as in
-#               Step 5), MOLASSES_MU=low|central|high; TANK_DY1 is the first
+#               Step 5), MOLASSES_MU=low|central|high or a thin variant
+#               (jan-sharp-exp2, jan-sharp-est, jul-bs78, jul-andrade, see
+#               scripts/set_step.sh); TANK_DY1 is the first
 #               cell at the bottom (default 0.05 m), TANK_REFINE_X divides
 #               the cells along x
 #   readme-tank fronts (at 0.1 m) and depth profiles of the tank runs
