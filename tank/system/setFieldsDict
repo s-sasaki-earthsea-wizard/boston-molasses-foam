@@ -1,0 +1,47 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2312                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      setFieldsDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Initial liquid temperature, set by scripts/set_step.sh (Step 5 molasses)
+liquidT         283.15;             // [K]
+
+// Molasses in the tank, set by scripts/prepare_tank_case.sh; both lie on
+// cell faces
+tankRadius      13.716;             // [m]
+tankDepth       14.8844;            // [m]
+
+defaultFieldValues
+(
+    volScalarFieldValue alpha.water 0
+    volScalarFieldValue T 277.15
+);
+
+regions
+(
+    // z covers the slice (0..1 m) and the wedge
+    boxToCell
+    {
+        box (-1 -1 -50) ($tankRadius $tankDepth 50);
+
+        fieldValues
+        (
+            volScalarFieldValue alpha.water 1
+            volScalarFieldValue T $liquidT
+        );
+    }
+);
+
+// ************************************************************************* //

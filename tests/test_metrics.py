@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from post import metrics
-from post.analytic import huppert
+from post.analytic import huppert, huppert_axisymmetric, huppert_radius
 from post.frames import load_case, load_frame
 from post.metrics import evaluate
 from tests.foamcase import column_alpha, write_case
@@ -472,3 +472,150 @@ def test_front_plot_states_where_the_lines_end(tmp_path: Path, figures: list) ->
     assert list(line.get_ydata()) == [9.75, 38.75, 39.25]
     (label,) = [t.get_text() for t in ax.texts if t.get_text().startswith("outlet")]
     assert label == "outlet (x = 40 m); lines stop at the first front within 1 m"
+
+
+# Real tank (#15): the wedge, the 0.1 m front, labels and the front plot
+
+
+def _tank_case(tmp_path: Path, geometry: str, depth: float = 0.3, variant: str = "central") -> Path:
+    """The tank as prepare_tank_case.sh records it: a layer of ``depth`` up to 60 m at 600 s."""
+    case = _front_case(tmp_path / geometry, 120.0, {"0": 10.0, "300": 50.0, "600": 60.0}, step=5, depth=depth,
+                       variant=variant, wedge=geometry == "wedge")
+    (case / "GEOMETRY").write_text(geometry + "\n")
+    return case
+
+
+def test_wedge_volume_is_that_of_the_full_circle(tmp_path: Path) -> None:
+    m = evaluate(_tank_case(tmp_path, "wedge"))
+    assert m.axisymmetric
+    assert m.volume0 == pytest.approx(math.pi * 10.0**2 * COLUMN)
+    assert m.volume_end == pytest.approx(math.pi * 60.0**2 * 0.3)
+    assert f"| V₀, V(end) [m³] | {m.volume0:.3f}, {m.volume_end:.1f} |" in metrics.table([m])
+
+
+def test_wedge_against_the_axisymmetric_current(tmp_path: Path) -> None:
+    case = _tank_case(tmp_path, "wedge")
+    m = evaluate(case, front_at=(300.0, 600.0))
+    nu = m.mu0 / m.rho
+    assert m.huppert_at_thin["600"] == pytest.approx(float(huppert_radius(600.0, m.volume0, 9.81, nu, 0.1)))
+    depth = huppert_axisymmetric(np.array([0.0]), 600.0, m.volume0, 9.81, nu).depth[0]
+    assert m.huppert_wall_depth_end == pytest.approx(depth)
+
+
+def test_volume_rows_name_both_units(tmp_path: Path) -> None:
+    table = metrics.table([evaluate(_tank_case(tmp_path, g)) for g in ("slice", "wedge")])
+    assert "| V₀, V(end) [m², m³] |" in table
+    assert "| Tank slice central (55 Pa s) | Tank wedge central (55 Pa s) |" in table
+
+
+@pytest.mark.parametrize(("geometries", "noses"), [
+    (("slice",), "(x_N: 0.2)"),
+    (("wedge",), "(wedge r_N: 0.125)"),
+    (("slice", "wedge"), "(x_N: 0.2, wedge r_N: 0.125)"),
+])
+def test_growth_exponent_names_the_nose_of_each_geometry(tmp_path: Path, geometries: tuple[str, ...],
+                                                         noses: str) -> None:
+    table = metrics.table([evaluate(_tank_case(tmp_path, g), front_at=(600.0,)) for g in geometries])
+    (row,) = [line for line in table.splitlines() if "growth exponent" in line]
+    assert row.startswith(f"| growth exponent d ln x / d ln t, 2nd half; Huppert at h = 0.25 m {noses} |")
+
+
+def test_thin_front(tmp_path: Path) -> None:
+    """A layer 0.2 m deep has no front at 0.25 m but one at 0.1 m."""
+    m = evaluate(_tank_case(tmp_path, "wedge", depth=0.2), front_at=(600.0,))
+    assert math.isnan(m.front_at["600"])
+    assert m.front_at_thin["600"] == pytest.approx(59.75, abs=0.01)
+    assert len(m.front_x_thin) == len(m.front_time)
+    (row,) = [line for line in metrics.table([m]).splitlines() if "t = 600 s, Huppert, both at h = 0.1 m" in line]
+    assert row.split("|")[2].strip().startswith("59.7") or row.split("|")[2].strip().startswith("59.8")
+
+
+def test_ritter_is_left_out_of_a_plot_of_wedges(tmp_path: Path, figures: list) -> None:
+    # 0.2 m deep: no front at 0.25 m after t = 0, so the 0.1 m front drawn must be the thin one
+    case = _tank_case(tmp_path, "wedge", depth=0.2)
+    metrics.plot_fronts([evaluate(case)], [load_case(case)], tmp_path / "f.svg", with_huppert=True, depth=0.1)
+    (ax,) = figures[0].axes
+    assert not any("Ritter" in t for t in _legend_texts(figures[0]))
+    assert "0.1 m" in ax.get_ylabel()
+    m = evaluate(case)
+    assert list(_lines(ax, metrics.case_label(m, False)).get_ydata()) == m.front_x_thin
+
+
+@pytest.mark.parametrize("depth", [0.5, 0.2])
+def test_fronts_are_drawn_at_the_two_depths_only(tmp_path: Path, figures: list, depth: float) -> None:
+    case = _tank_case(tmp_path, "wedge")
+    with pytest.raises(ValueError, match="known at depth 0.25 or 0.1 m"):
+        metrics.plot_fronts([evaluate(case)], [load_case(case)], tmp_path / "f.svg", with_huppert=True,
+                            depth=depth)
+    assert not figures
+
+
+def test_slice_and_wedge_share_a_plot(tmp_path: Path, figures: list) -> None:
+    """One liquid in two geometries: two patterns and a Huppert front each; Ritter's for the slice."""
+    cases = [_tank_case(tmp_path, g) for g in ("slice", "wedge")]
+    infos = [load_case(c) for c in cases]
+    results = [evaluate(c) for c in cases]
+    metrics.plot_fronts(results, infos, tmp_path / "f.svg", with_huppert=True)
+    (ax,) = figures[0].axes
+    a, b = (_lines(ax, metrics.case_label(m, False)) for m in results)
+    assert a.get_linestyle() != b.get_linestyle()
+    assert a.get_color() == b.get_color()
+    assert len([ln for ln in ax.get_lines() if ln.get_label().startswith("_") and np.size(ln.get_xdata()) > 2]) == 2
+    assert sum("Ritter" in t for t in _legend_texts(figures[0])) == 1
+
+
+@pytest.mark.parametrize(("geometries", "above"), [(("slice",), False), (("slice", "wedge"), True)])
+def test_legend_above_the_axes_with_a_wedge(tmp_path: Path, figures: list, geometries: tuple[str, ...],
+                                            above: bool) -> None:
+    """The radial fronts stay low, so with a wedge the legend goes above the axes."""
+    cases = [_tank_case(tmp_path, g) for g in geometries]
+    metrics.plot_fronts([evaluate(c) for c in cases], [load_case(c) for c in cases], tmp_path / "f.svg")
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    (ax,) = figures[0].axes
+    renderer = FigureCanvasAgg(figures[0]).get_renderer()
+    legend = ax.get_legend().get_window_extent(renderer)
+    axes = ax.get_window_extent(renderer)
+    assert (legend.y0 >= axes.y1) == above
+
+
+@pytest.mark.parametrize(("names", "lines"), [(("case-step5-low", "case-step5-high"), 1),
+                                              (("case-tank-slice-central-dy50-600s", "case-tank-wedge-low-dy50-600s",
+                                                "case-tank-wedge-central-dy50-600s",
+                                                "case-tank-wedge-high-dy50-600s"), 2)])
+def test_footer_wraps_long_run_lists(tmp_path: Path, names: tuple[str, ...], lines: int) -> None:
+    """A footer that does not fit one line wraps, and stays inside the figure."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    fig = Figure(figsize=(8.0, 4.4))
+    fig.subplots()
+
+    class _Result:
+        def __init__(self, case: str) -> None:
+            self.case = case
+
+    metrics._save(fig, [_Result(n) for n in names], tmp_path / "f.png")
+    footer = fig.texts[-1]
+    assert footer.get_text().count("\n") == lines - 1
+    assert all(n in footer.get_text().replace("\n", " ") for n in names)
+    renderer = FigureCanvasAgg(fig).get_renderer()
+    box = footer.get_window_extent(renderer)
+    assert box.x1 <= fig.bbox.x1
+    assert box.y1 <= fig.axes[0].get_tightbbox(renderer).y0
+
+
+def test_profiles_of_a_wedge_name_the_radius(tmp_path: Path, figures: list) -> None:
+    case = _tank_case(tmp_path, "wedge")
+    metrics.plot_profiles([evaluate(case, profile_times=(600.0,))], [load_case(case)], tmp_path / "p.svg",
+                          with_huppert=True)
+    assert "radius" in figures[0].axes[-1].get_xlabel()
+
+
+def test_no_ritter_allows_different_columns(tmp_path: Path, figures: list) -> None:
+    other = _front_case(tmp_path / "block", 120.0, {"0": 12.0, "300": 50.0, "600": 60.0}, step=5)
+    cases = [str(_tank_case(tmp_path, "slice")), str(other)]
+    out = str(tmp_path / "f.svg")
+    assert metrics.main([*cases, "--plot", out]) == 1
+    assert metrics.main([*cases, "--plot", out, "--no-ritter"]) == 0
+    assert not any("Ritter" in t for t in _legend_texts(figures[0]))

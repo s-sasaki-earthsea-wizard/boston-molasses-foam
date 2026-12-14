@@ -3,8 +3,9 @@
 Only what the animations and the metrics need is supported: the
 internalField of volScalarField / volVectorField files (uniform or nonuniform,
 plain or gzip-compressed), flat dictionary entries, time directory names, the
-mesh points and the single-layer 2D grid (uniform or graded) recovered from the
-cell centres written by ``postProcess -func writeCellCentres`` and the points.
+mesh points and the single-layer 2D grid (uniform or graded, a slice or an
+axisymmetric wedge) recovered from the cell centres written by
+``postProcess -func writeCellCentres`` and the points.
 """
 
 from __future__ import annotations
@@ -129,12 +130,17 @@ def read_gravity(case: Path) -> float:
 class Grid2D:
     """Single-layer (x-y) structured grid, uniform or graded.
 
+    On an axisymmetric grid (an OpenFOAM wedge about the y axis) x is the
+    radius.
+
     Attributes:
-        x: Cell-centre coordinates along x, shape (nx,).
+        x: Cell-centre coordinates along x, shape (nx,). Those of a wedge are
+            its centroids, slightly outside the middle between the faces.
         y: Cell-centre coordinates along y, shape (ny,).
         order: Cell indices in row-major (y, x) order, shape (nx*ny,).
         x_faces: Cell-face coordinates along x, shape (nx + 1,).
         y_faces: Cell-face coordinates along y, shape (ny + 1,).
+        axisymmetric: Whether the cells are rings about x = 0.
     """
 
     x: np.ndarray
@@ -142,6 +148,7 @@ class Grid2D:
     order: np.ndarray
     x_faces: np.ndarray
     y_faces: np.ndarray
+    axisymmetric: bool = False
 
     @property
     def nx(self) -> int:
@@ -214,8 +221,20 @@ class Grid2D:
             return values.sum(axis=0) * float(dy[0])
         return (values * dy[:, None]).sum(axis=0)
 
+    @property
+    def volume_unit(self) -> str:
+        """Unit of ``integrate`` for a dimensionless field: per metre of width, or the full circle."""
+        return "m³" if self.axisymmetric else "m²"
+
     def integrate(self, values: np.ndarray) -> float:
-        """Area integral of per-cell values of shape (ny, nx)."""
+        """Integral of per-cell values of shape (ny, nx).
+
+        Over the area of a slice, or over the volume of the full circle of an
+        axisymmetric grid (not of its wedge only).
+        """
+        if self.axisymmetric:
+            rings = np.pi * np.diff(self.x_faces**2)
+            return float((values * self.dy_cells[:, None] * rings[None, :]).sum())
         if self.uniform:
             return float(values.sum() * (self.dx * self.dy))
         return float((values * self.cell_areas()).sum())
@@ -239,6 +258,7 @@ class Grid2D:
         centres: np.ndarray,
         x_faces: np.ndarray | None = None,
         y_faces: np.ndarray | None = None,
+        axisymmetric: bool = False,
     ) -> Grid2D:
         """Recover the grid from cell centres of shape (n_cells, 3).
 
@@ -247,13 +267,18 @@ class Grid2D:
             x_faces: Face coordinates along x; derived from uniformly spaced
                 centres when omitted.
             y_faces: Face coordinates along y; as ``x_faces``.
+            axisymmetric: The cells are those of a wedge about x = 0; needs
+                ``x_faces``.
 
         Raises:
             ValueError: If the cells do not form a single-layer x-y grid, or
-                the faces do not enclose the centres.
+                the faces do not enclose the centres, or a wedge comes
+                without ``x_faces``.
             NotImplementedError: If the spacing is not uniform and no faces
                 are given (a graded mesh needs the mesh points).
         """
+        if axisymmetric and x_faces is None:
+            raise ValueError("an axisymmetric grid needs the faces along x")
         axes = []
         for name, c, faces in (("x", centres[:, 0], x_faces), ("y", centres[:, 1], y_faces)):
             # Per axis: a long domain must not merge thin cells along the other
@@ -269,7 +294,7 @@ class Grid2D:
                     )
                 faces = np.concatenate(([unique[0] - spacing[0] / 2], unique + spacing[0] / 2))
             elif faces.size != unique.size + 1 or not np.allclose(
-                0.5 * (faces[:-1] + faces[1:]), unique, rtol=0, atol=10 * tol
+                _cell_centroids(faces, axisymmetric and name == "x"), unique, rtol=0, atol=10 * tol
             ):
                 raise ValueError(f"the faces along {name} do not enclose the cell centres")
             axes.append((unique, np.asarray(faces, dtype=float)))
@@ -284,7 +309,15 @@ class Grid2D:
         linear = iy * xs.size + ix
         if np.unique(linear).size != linear.size:
             raise ValueError("cell centres do not map one-to-one onto the grid")
-        return cls(xs, ys, np.argsort(linear), xf, yf)
+        return cls(xs, ys, np.argsort(linear), xf, yf, axisymmetric)
+
+
+def _cell_centroids(faces: np.ndarray, axisymmetric: bool) -> np.ndarray:
+    """Centroids of cells between ``faces``; of wedge sectors about 0 if ``axisymmetric``."""
+    lo, hi = faces[:-1], faces[1:]
+    if axisymmetric:
+        return 2.0 / 3.0 * (hi**2 + hi * lo + lo**2) / (hi + lo)
+    return 0.5 * (lo + hi)
 
 
 def _merge_tolerance(values: np.ndarray) -> float:
@@ -330,6 +363,9 @@ def read_points(case: Path) -> np.ndarray:
 def read_grid(case: Path) -> Grid2D:
     """Read the cell centres from ``0/C`` and the faces from the mesh points.
 
+    The grid is axisymmetric when the mesh has no thickness along z at its
+    smallest x but has some elsewhere (a wedge about the y axis).
+
     Raises:
         FileNotFoundError: If ``0/C`` is missing; it is written by
             ``postProcess -func writeCellCentres -time 0`` (``make anim`` and
@@ -347,6 +383,8 @@ def read_grid(case: Path) -> Grid2D:
     except FileNotFoundError:
         return Grid2D.from_cell_centres(centres)
     x, y = points[:, 0], points[:, 1]
+    z_axis = points[x <= x.min() + _merge_tolerance(x), 2]
+    wedge = np.ptp(z_axis) == 0.0 and np.ptp(points[:, 2]) > 0.0
     return Grid2D.from_cell_centres(
-        centres, _unique_sorted(x, _merge_tolerance(x)), _unique_sorted(y, _merge_tolerance(y))
+        centres, _unique_sorted(x, _merge_tolerance(x)), _unique_sorted(y, _merge_tolerance(y)), bool(wedge)
     )

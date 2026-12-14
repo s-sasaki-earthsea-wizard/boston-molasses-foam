@@ -41,6 +41,7 @@ def write_case(
     variant: str = "central",
     finished: bool = True,
     temperature: float = 283.15,
+    wedge: bool = False,
 ) -> Path:
     """Write a case with the given grid and fields.
 
@@ -54,6 +55,8 @@ def write_case(
         variant: Viscosity variant passed to scripts/set_step.sh.
         finished: Write a solver log that ends with "End".
         temperature: Uniform temperature of every time [K].
+        wedge: Write the mesh of a 5 degree wedge about x = 0 (``x_faces``
+            are radii) instead of a slice 1 m wide.
     """
     for name in ("system", "0.orig"):
         shutil.copytree(ROOT / "case" / name, path / name)
@@ -66,8 +69,14 @@ def write_case(
     xc = 0.5 * (x_faces[:-1] + x_faces[1:])
     yc = 0.5 * (y_faces[:-1] + y_faces[1:])
     px, py = np.meshgrid(x_faces, y_faces)
-    points = np.concatenate([np.column_stack([px.ravel(), py.ravel(), np.full(px.size, z)])
-                             for z in (0.0, 1.0)])
+    if wedge:
+        half = np.tan(np.radians(2.5)) * px.ravel()
+        planes = (-half, half)
+        # Centroids of the sectors between the radii
+        xc = 2.0 / 3.0 * np.diff(x_faces**3) / np.diff(x_faces**2)
+    else:
+        planes = (np.zeros(px.size), np.ones(px.size))
+    points = np.unique(np.concatenate([np.column_stack([px.ravel(), py.ravel(), z]) for z in planes]), axis=0)
     (path / "constant" / "polyMesh" / "points").write_text(_vectors("points", "vectorField", points, False))
     cx, cy = np.meshgrid(xc, yc)  # row-major (y, x), as OpenFOAM numbers a blockMesh grid
     centres = np.column_stack([cx.ravel(), cy.ravel(), np.full(cx.size, 0.5)])

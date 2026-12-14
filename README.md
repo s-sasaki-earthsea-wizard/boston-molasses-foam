@@ -46,6 +46,8 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `metrics`       | Front, volume, bounds of `METRICS_DIRS` (host: uv)                   |
 | `readme-fronts` | Plot the fronts of the finished reference runs to `docs/media/fronts-step4.svg` |
 | `readme-step5`  | Plot the Step 5 fronts and depth profiles of finished runs to `docs/media/*-step5.svg` |
+| `run-tank`      | Step 5 with the real tank in `TANK_DIR`: `TANK_GEOMETRY=wedge` or `slice` (see [the real tank](#the-real-tank)) |
+| `readme-tank`   | Plot the fronts and depth profiles of finished tank runs to `docs/media/*-tank.svg` |
 | `cooling-runs`  | Run the 1D cooling column (#9); summary to `docs/cooling/summary.json`, figures to `docs/media/cooling-*.svg` (host: uv) |
 | `cooling-anim`  | Heat maps of the cooling column over 12 h (#12): frames, mp4 and GIF into `COOLING_ANIM_DIR` (host: uv + ffmpeg) |
 | `readme-cooling-gif` | `cooling-anim` + copy the GIF to `docs/media/cooling-heatmap.gif` |
@@ -117,7 +119,8 @@ services:
 │   ├── case.mk              # mesh, init, run-step1..5
 │   ├── post.mk              # run-anim, anim, readme-gif, metrics, readme-fronts, readme-step5
 │   ├── cooling.mk           # cooling-runs, cooling-anim, readme-cooling-gif
-│   └── verify.mk            # run-rest, rest-study, rest-check, readme-rest
+│   ├── verify.mk            # run-rest, rest-study, rest-check, readme-rest
+│   └── tank.mk              # run-tank, readme-tank
 ├── docker/
 │   ├── Dockerfile           # opencfd/openfoam-dev:2312 + project overrides
 │   ├── docker-compose.yml   # mounts the project root at /work
@@ -126,11 +129,13 @@ services:
 │   ├── set_step.sh          # switch a case to step 1..5 (properties, liquidT, bottom of T, mesh, run length)
 │   ├── prepare_anim_case.sh # animation case: copy the inputs
 │   ├── prepare_rest_case.sh # rest layer: verification/rest-layer/ with the numerics of case/
+│   ├── prepare_tank_case.sh # real tank: tank/ with the numerics of case/
+│   ├── case_lib.sh          # helpers of the prepare_*_case.sh scripts
 │   └── clean.sh
 ├── post/                    # frames and animations (runs on the host)
-│   ├── foamio.py            # ASCII field reader, uniform or graded grid from cell centres and points
+│   ├── foamio.py            # ASCII field reader, uniform or graded grid (slice or wedge) from cell centres and points
 │   ├── frames.py            # case metadata, fields of one time step
-│   ├── analytic.py          # Ritter solution with the wall reflection, Huppert's viscous current
+│   ├── analytic.py          # Ritter solution with the wall reflection, Huppert's viscous currents
 │   ├── plot.py              # panels (flow, temperature, depth, froude), layout
 │   ├── animate.py           # CLI: frames -> mp4 + GIF
 │   ├── metrics.py           # CLI: front, volume, bounds of reference runs; front and depth plots
@@ -151,6 +156,7 @@ services:
 ├── docs/cooling/            # summary.json of the cooling-column runs
 ├── docs/verification/       # rest-layer.json, the comparison of the rest layer
 ├── verification/rest-layer/ # flat layer at rest: 0.orig/, blockMeshDict, setFieldsDict
+├── tank/                    # real tank: setFieldsDict; wedge/ with its blockMeshDict and 0.orig/
 ├── tests/                   # pytest: post/ on small synthetic cases, mesh and 0/ stamps of the case scripts,
 │                            # cooling/ against closed-form solutions, its heat budget and the scenario runs
 ├── solver/interThermalFoam/
@@ -218,6 +224,51 @@ Liquid block x, y ∈ [0, 12] m at `liquidT` = 293.15 K (Steps 1–3) or
 | `left` (wall)   | `fixedValue (0 0 0)`          | `fixedFluxPressure`      | `zeroGradient`             | `zeroGradient` (adiabatic)       |
 | `right`, `top` (open)   | `pressureInletOutletVelocity` | `totalPressure p0 0` | `inletOutlet 0`       | `inletOutlet 277.15`             |
 | `frontAndBack` | `empty`                       | `empty`                  | `empty`                    | `empty`                          |
+
+### The real tank
+
+The tank of 15 January 1919 was a cylinder 90 ft in diameter with 48 ft 10 in
+of molasses (*Engineering News-Record*, 13 February 1919, p. 353), i.e.
+13.716 m in radius and 14.88 m deep, against the 12 m × 12 m block of
+Steps 1–5. `make run-tank` runs Step 5 with these dimensions in one of two
+geometries (`TANK_GEOMETRY`):
+
+```bash
+make run-tank MOLASSES_MU=low     TANK_DIR=case-tank-wedge-low-dy50-600s
+make run-tank MOLASSES_MU=central TANK_DIR=case-tank-wedge-central-dy50-600s
+make run-tank MOLASSES_MU=high    TANK_DIR=case-tank-wedge-high-dy50-600s
+make run-tank TANK_GEOMETRY=slice TANK_DIR=case-tank-slice-central-dy50-600s
+make readme-tank     # docs/media/{fronts,profiles}-tank.svg from these four runs
+```
+
+Without `TANK_DIR` a run goes to `case-tank-<geometry>-<variant>`.
+
+| | `wedge` | `slice` |
+|---|---|---|
+| Spreading | radial | plane, as in Steps 1–5 |
+| Domain | 5° about the axis, radius 200 m | 400 m × 1 m |
+| Cells (x, y) | 394 × 123 | 788 × 123 |
+| x = 0 | axis (no wall) | wall |
+| Other patches | `front`, `back`: `wedge` | as in Step 5 |
+
+In both, Δx = 0.508 m (27 cells over the radius of the tank), Δy = 0.05 m up
+to y = 2.5 m, as in Step 5, and Δy grows to 0.5 m at the top of the
+molasses. The output is written every 0.5 s. `TANK_DY1` sets a thinner first
+cell, from which Δy grows by 1.2 per cell to 0.05 m; with 2 mm a thin sheet of
+molasses shoots ahead on a film of air (see
+[Known limitations](#known-limitations)), so the results below keep 0.05 m.
+`TANK_REFINE_X` divides Δx, and `GROUND`, `END_TIME` and `WRITE_INTERVAL` work
+as for `run-stepN`.
+
+`post/metrics.py` tells a wedge from its mesh points. Its x is then the
+radius, its volume that of the full circle (m³), and the reference is
+Huppert's axisymmetric current, r_N = 0.894 (g V³ t / 3ν)^(1/8), a
+current of fixed volume V; Ritter's front is planar and left out. Because a
+radial current thins faster, the table also gives the front at a depth of
+0.1 m; `--front-depth 0.1` plots it.
+
+The wedge is a tank that opens on all sides at once, without buildings or
+streets. Results: [The real tank: results](#the-real-tank-results).
 
 ## Verification steps
 
@@ -514,6 +565,90 @@ wide and tall (400 × 57 cells,
 
 The fronts differ by 3–4 % and the depth at the wall not at all, against a
 spread of 165–302 m between the viscosity variants at 120 s.
+
+### The real tank: results
+
+Four 600 s runs with the dimensions of the tank (see
+[The real tank](#the-real-tank)): the wedge with the three viscosities and the
+slice with the central one, all on a first cell of 0.05 m.
+
+![Front position at a depth of 0.1 m over 600 s: the slice runs to 347 m, the three wedges stop between 95 and 123 m, each a little ahead of Huppert's axisymmetric current](docs/media/fronts-tank.svg)
+
+*Front position (last column at least 0.1 m deep) of the tank runs against
+Huppert's viscous currents of the same volume at the same depth (dotted, from
+5 s) and Ritter's frictionless front of the slice.*
+
+![Depth profiles at 30, 120, 300 and 600 s: the slice keeps a layer 0.7–0.8 m deep, the wedges thin to 0.2–0.5 m on the axis](docs/media/profiles-tank.svg)
+
+*Depth profiles h(x) of the tank runs against Huppert's profiles (dotted);
+for the wedges x is the radius.*
+
+| Check | Slice central | Wedge low | Wedge central | Wedge high |
+|---|---|---|---|---|
+| Front speed 3–8 s, h = 0.25 m [m/s] | 16.3 | 7.3 | 5.7 | 3.5 |
+| Front at h = 0.1 m, t = 30 / 120 / 600 s [m] | 258 / 297 / 347 | 108 / 114 / 123 | 91 / 98 / 110 | 74 / 82 / 95 |
+| Huppert's front at h = 0.1 m, same times [m] | 165 / 217 / 300 | 81 / 96 / 115 | 72 / 85 / 103 | 61 / 73 / 88 |
+| Front / Huppert's front at h = 0.1 m, t = 30 / 600 s | 1.57 / 1.16 | 1.33 / 1.07 | 1.27 / 1.07 | 1.22 / 1.08 |
+| Front at h = 0.25 m, t = 30 / 120 / 600 s [m] | 257 / 293 / 338 | 83 / 49 / – | 85 / 83 / 67 | 70 / 76 / 83 |
+| Depth at the wall (wedge: on the axis) at 600 s, Huppert [m] | 0.72, 0.81 | 0.23, 0.27 | 0.31, 0.34 | 0.44, 0.47 |
+| Largest deviation of the volume, V(600 s) / V₀ | 0.018 %, 0.99982 | 0.069 %, 0.99931 | 0.033 %, 0.99967 | 0.0036 %, 0.99999 |
+| First-cell α under the body at 30 / 120 / 600 s | 0.55 / 0.59 / 0.90 | 0.78 / 1.00 / – | 0.63 / 0.65 / 0.88 | 0.49 / 0.49 / 0.56 |
+| Max cooling of liquid cells (alpha > 0.99) [K] | 0.013 | 0.009 | 0.009 | 0.010 |
+| Time steps, CPU time | 25,283, 12,782 s | 20,338, 12,948 s | 18,203, 12,273 s | 15,918, 11,426 s |
+
+**Radial spreading.** The wedge covers an area that grows with the square of
+the radius, so it thins and slows sooner: at 600 s the central front at 0.1 m
+is at 110 m, 0.32 times as far as in the slice (347 m), and the molasses on
+the axis is 0.31 m deep against 0.72 m at the wall of the slice. The front at
+0.25 m goes back once the layer behind it thins below 0.25 m: from 98 m at
+12.5 s in the low run, which has no column 0.25 m deep from 355.5 s on, and
+from 85 m at 17 s in the central run; the high run's reaches 83 m at 530 s.
+The distance reached is that of the front at 0.1 m. Like the front at
+0.25 m, it is the farthest column of that depth at each written time, not
+the farthest so far, and it goes back once in the four runs: in the high
+run, from 63.2 m at 5.0 s to 59.7 m at 5.5 s, and is at 63.2 m again at
+7.0 s. In every run its value at 600 s is the farthest it reached.
+
+**Approach to the viscous current.** As in Step 5, the runs leave the wave
+stage ahead of Huppert's currents and approach them from above: the wedges
+are 22–33 % ahead at 30 s and 7–8 % at 600 s, the slice 57 % and 16 %. On the
+axis the wedges are 8–13 % shallower than Huppert's current at 600 s.
+
+**Size of the tank.** The slice is Step 5 with the radius and depth of the
+tank, on the same first cell. Its front at 0.25 m is 1.27–1.29 times that of
+Step 5 central from 30 to 600 s; Huppert's planar front grows as A^(3/5),
+which for 204.2 against 144 m² gives 1.23. Ritter's speed 2√(gH) grows by
+11 % (24.2 against 21.7 m/s), the front speed over 3–8 s by 32 %
+(16.3 against 12.3 m/s).
+
+**Volume, cooling, air.** The volume stays within 0.07 % of V₀ at every
+written time, and the outlet column never holds alpha > 10⁻³. The liquid
+cells cool by at most 0.013 K, as in Step 5. The body rides on air in its
+first cell at first (alpha 0.49–0.78 at 30 s); the low wedge wets its bottom
+by 120 s, the central wedge and the slice mostly by 600 s, the high wedge not
+(alpha 0.56). The bias this leaves in the fronts is discussed under
+[Known limitations](#known-limitations).
+
+**Mesh check.** Wedge central for 60 s with Δx halved (788 × 123 cells),
+against the first 60 s of the 600 s run and of a 600 s run with a first cell
+of 2 mm:
+
+```bash
+make run-tank TANK_REFINE_X=2 END_TIME=60 TANK_DIR=case-tank-wedge-central-dy50-dx025
+make run-tank TANK_DY1=0.002 TANK_DIR=case-tank-wedge-central   # 2 mm
+```
+
+| Wedge central | Δx = 0.508 m | Δx = 0.254 m | Δx = 0.508 m, first cell 2 mm |
+|---|---|---|---|
+| Front at h = 0.25 m, t = 10 / 30 / 60 s [m] | 81.5 / 84.6 / 83.6 | 80.9 / 84.7 / 85.0 | 79.0 / 82.6 / 82.6 |
+| Front at h = 0.1 m, same times [m] | 83.1 / 91.2 / 94.2 | 81.7 / 89.5 / 92.8 | 81.0 / 87.1 / 90.7 |
+| First-cell α under the body at 30 / 60 s | 0.63 / 0.64 | 0.70 / 0.70 | 0.04 / 0.04 |
+
+Halving Δx moves the front at 0.25 m by −2.6 to +1.7 % and the front at 0.1 m
+by −3.9 to −1.1 % at the written times from 3 to 60 s. On the 2 mm first cell
+the body rides on a film of air (first-cell alpha 0.04), a thin sheet reaches
+the outlet at 124.5 s, and 1.7 % of the volume is gone at 600 s; that mesh is
+not used.
 
 ## Animations
 
@@ -818,7 +953,16 @@ cools the liquid.
   not a measurement. It is most likely numerical: Step 4 on square cells
   shows no such layer while the current is several cells deep, and the air in
   the first cell depends on the cell size (central at 120 s: 3.4 cm in a
-  0.1 m first cell, 2.2 cm in a 0.05 m one). The cause has not been traced.
+  0.1 m first cell, 2.2 cm in a 0.05 m one). Cause: the no-slip ground holds
+  back the lowest row of cells at the front, the rows above close over the air
+  in it, and one velocity per cell keeps it there. A first cell of 2 mm makes
+  it worse: a thin sheet of molasses shoots ahead on a film of air. A ground
+  that brakes only the wet cells (tested, not adopted) wets it on the 0.05 m
+  cell, and there the planar 0.25 m front at 60 s is 5–8 % shorter; it does
+  not stop the sheet at 2 mm. The runs keep the no-slip ground and a 50 mm
+  first cell, and the VOF runs leave out the heat exchange with the ground
+  (#6; details on the wiki page
+  [Air under the molasses](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/wiki/Air-under-the-molasses)).
 - The vertical open boundary (`right`, `p_rgh = 0`) acts as a free overfall;
   fine for the supercritical dam-break front, not for subcritical outflow.
 - Air-side convection/turbulence and radiation are not modelled in the VOF

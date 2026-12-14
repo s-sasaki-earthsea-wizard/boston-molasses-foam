@@ -29,6 +29,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 TEMPLATE="${ROOT_DIR}/verification/rest-layer"
 
+# shellcheck source=scripts/case_lib.sh
+source "${SCRIPT_DIR}/case_lib.sh"
+
 usage() {
     sed -n '3,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
@@ -51,14 +54,7 @@ HEIGHT=1
 DY_BULK=0.05
 GROWTH=1.2
 
-number_re='^[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?$'
-for name in REST_DY1 REST_DEPTH END_TIME WRITE_INTERVAL; do
-    value="${!name}"
-    if [[ ! "${value}" =~ ${number_re} ]] || awk -v v="${value}" 'BEGIN { exit !(v <= 0) }'; then
-        echo "Error: ${name} must be a positive number (got '${value}')" >&2
-        exit 1
-    fi
-done
+require_positive REST_DY1 REST_DEPTH END_TIME WRITE_INTERVAL
 if awk -v d="${REST_DEPTH}" -v h="${HEIGHT}" 'BEGIN { exit !(d >= 0.9 * h) }'; then
     echo "Error: REST_DEPTH must be below $(awk -v h="${HEIGHT}" 'BEGIN { print 0.9 * h }') m (got ${REST_DEPTH})" >&2
     exit 1
@@ -108,18 +104,6 @@ else
     GRADING_Y="((${L_A} ${N_A} ${RATIO_A}) ($(awk -v h="${HEIGHT}" -v la="${L_A}" 'BEGIN { printf "%.12g", h - la }') ${N_B} 1))"
 fi
 
-# set_key <file> <key> <value>: replace the value of the one top-level line
-# "key value;", keeping the trailing comment
-set_key() {
-    local file="$1" key="$2" value="$3" hits
-    hits="$(grep -c -E "^${key}[[:space:]]+[^;]*;" "${file}" || true)"
-    if [[ "${hits}" != 1 ]]; then
-        echo "Error: '${key}' found ${hits} times in ${file}, expected once" >&2
-        exit 1
-    fi
-    sed -i -E "s|^(${key}[[:space:]]+)[^;]*;|\1${value};|" "${file}"
-}
-
 echo "Preparing the rest layer in ${DST}"
 mkdir -p "${DST}/system" "${DST}/constant"
 rm -rf "${DST}/0.orig"
@@ -129,22 +113,7 @@ cp -p "${ROOT_DIR}/case/system/controlDict" "${ROOT_DIR}/case/system/fvSchemes" 
     "${ROOT_DIR}/case/system/fvSolution" "${DST}/system/"
 cp -p "${ROOT_DIR}/case/constant/g" "${ROOT_DIR}/case/constant/transportProperties" "${DST}/constant/"
 
-# The last pressure corrector of case/ often stops after 0 iterations, its
-# initial residual being below the tolerance (1e-7). On cells of 1 mm the
-# flux imbalance it leaves piles up in alpha: at rest, alpha reached 1.81
-# near the bottom in 600 s (1.16 without the energy equation). One iteration
-# at least removes it (alpha stays in [0, 1]) at no cost in one column.
-if ! awk '
-    /^[ \t]*p_rghFinal[ \t]*$/ { inside = 1 }
-    inside && /^[ \t]*relTol[ \t]+0;/ { print; print "        minIter         1;"; hits++; inside = 0; next }
-    { print }
-    END { exit (hits == 1 ? 0 : 1) }
-' "${DST}/system/fvSolution" > "${DST}/system/fvSolution.new"; then
-    echo "Error: p_rghFinal/relTol not found once in ${DST}/system/fvSolution" >&2
-    rm -f "${DST}/system/fvSolution.new"
-    exit 1
-fi
-mv "${DST}/system/fvSolution.new" "${DST}/system/fvSolution"
+set_final_min_iter "${DST}/system/fvSolution"
 
 set_key "${DST}/system/blockMeshDict" cellsY "${CELLS_Y}"
 set_key "${DST}/system/blockMeshDict" gradingY "${GRADING_Y}"
