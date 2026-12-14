@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -18,9 +19,29 @@ DEPTH = (48 * 12 + 10) * 0.0254  # 48 ft 10 in
 FIELDS = ("U", "p_rgh", "alpha.water", "T")
 
 
-def _prepare(case: Path, *args: str, **env: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["bash", str(ROOT / "scripts/prepare_tank_case.sh"), str(case), *args],
+def _prepare(case: Path, *args: str, root: Path = ROOT, **env: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["bash", str(root / "scripts/prepare_tank_case.sh"), str(case), *args],
                           check=False, capture_output=True, text=True, env={**os.environ, **env})
+
+
+def _snapshot(directory: Path) -> dict[str, tuple[bytes, int]]:
+    """Content and modification time of every file below ``directory``."""
+    return {str(p.relative_to(directory)): (p.read_bytes(), p.stat().st_mtime_ns)
+            for p in sorted(directory.rglob("*")) if p.is_file()}
+
+
+@pytest.fixture
+def repo_copy(tmp_path: Path) -> Path:
+    """The scripts and the templates they read, for tests that aim at the templates."""
+    repo = tmp_path / "repo"
+    shutil.copytree(ROOT / "scripts", repo / "scripts")
+    shutil.copytree(ROOT / "tank", repo / "tank")
+    for sub in ("0.orig", "system"):
+        shutil.copytree(ROOT / "case" / sub, repo / "case" / sub)
+    (repo / "case/constant").mkdir()
+    for name in ("g", "transportProperties"):
+        shutil.copy2(ROOT / "case/constant" / name, repo / "case/constant" / name)
+    return repo
 
 
 def _faces(case: Path) -> np.ndarray:
@@ -137,15 +158,44 @@ def test_changing_the_geometry_replaces_the_inputs(tmp_path: Path) -> None:
     assert "wedge" not in strip_comments((case / "system/blockMeshDict").read_text())
 
 
-@pytest.mark.parametrize(("geometry", "env", "message"), [
-    ("cone", {}, "GEOMETRY must be wedge or slice"),
-    ("wedge", {"TANK_DY1": "0"}, "TANK_DY1 must be a positive number"),
-    ("wedge", {"TANK_DY1": "0.06"}, "TANK_DY1 must not exceed 0.05 m"),
-    ("wedge", {"TANK_REFINE_X": "1.5"}, "TANK_REFINE_X must be a whole number"),
-    ("wedge", {"END_TIME": "abc"}, "END_TIME must be a positive number"),
+@pytest.mark.parametrize(("args", "env", "message"), [
+    (("cone",), {}, "GEOMETRY must be wedge or slice"),
+    (("wedge",), {"TANK_DY1": "0"}, "TANK_DY1 must be a positive number"),
+    (("wedge",), {"TANK_DY1": "0.06"}, "TANK_DY1 must not exceed 0.05 m"),
+    (("wedge",), {"TANK_REFINE_X": "1.5"}, "TANK_REFINE_X must be a whole number"),
+    (("wedge",), {"END_TIME": "abc"}, "END_TIME must be a positive number"),
 ])
-def test_invalid_settings_write_nothing(tmp_path: Path, geometry: str, env: dict[str, str], message: str) -> None:
-    result = _prepare(tmp_path / "tank", geometry, **env)
+def test_invalid_settings_write_nothing(tmp_path: Path, args: tuple[str, ...], env: dict[str, str],
+                                        message: str) -> None:
+    result = _prepare(tmp_path / "tank", *args, **env)
     assert result.returncode != 0
     assert message in result.stderr
     assert not (tmp_path / "tank").exists()
+
+
+@pytest.mark.parametrize("geometry", ["wedge", "slice"])
+@pytest.mark.parametrize("via_link", [False, True])
+@pytest.mark.parametrize("template", ["case", "tank", "tank/wedge"])
+def test_templates_are_refused(repo_copy: Path, template: str, via_link: bool, geometry: str) -> None:
+    before = _snapshot(repo_copy)
+    dst = repo_copy / template
+    if via_link:
+        link = repo_copy.parent / "link"
+        link.symlink_to(dst, target_is_directory=True)
+        dst = link
+    result = _prepare(dst, geometry, root=repo_copy)
+    assert result.returncode != 0
+    assert f"is the template {template}/" in result.stderr
+    assert _snapshot(repo_copy) == before
+
+
+def test_a_link_to_a_case_directory_is_followed(tmp_path: Path) -> None:
+    """As for the runs kept on the NAS: the link stays, the inputs go to its target."""
+    target = tmp_path / "nas/case-tank"
+    target.mkdir(parents=True)
+    link = tmp_path / "case-tank"
+    link.symlink_to(target, target_is_directory=True)
+    assert _prepare(link, "wedge").returncode == 0
+    assert link.is_symlink()
+    assert (target / "GEOMETRY").read_text() == "wedge\n"
+    assert (target / "0.orig/U").is_file()

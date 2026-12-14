@@ -6,7 +6,8 @@
 #   [TANK_DY1=dy] [TANK_REFINE_X=n] [END_TIME=t] [WRITE_INTERVAL=dt] \
 #   [GROUND=g] [GROUND_T=T] scripts/prepare_tank_case.sh DST GEOMETRY [VARIANT]
 #
-#   DST       case directory to write (created; its results are left alone)
+#   DST       case directory to write (created; its results are left alone),
+#             not one of the templates case/, tank/ and tank/wedge/
 #   GEOMETRY  wedge: 5 degrees of the cylindrical tank, radial spreading;
 #             slice: 2D, as in Step 5, with the radius and depth of the tank
 #   VARIANT   molasses viscosity: low, central (default) or high
@@ -34,7 +35,7 @@ TEMPLATE="${ROOT_DIR}/tank"
 source "${SCRIPT_DIR}/case_lib.sh"
 
 usage() {
-    sed -n '3,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -88,6 +89,14 @@ if [[ ! "${TANK_REFINE_X}" =~ ^[1-9][0-9]*$ ]]; then
     echo "Error: TANK_REFINE_X must be a whole number >= 1 (got '${TANK_REFINE_X}')" >&2
     exit 1
 fi
+# A template has a system/ of its own: DST there, or a link to it, would
+# delete its 0.orig/ before copying it
+for template in "${ROOT_DIR}/case" "${TEMPLATE}" "${TEMPLATE}/wedge"; do
+    if [[ "${DST}" -ef "${template}" ]]; then
+        echo "Error: '${DST}' is the template ${template#"${ROOT_DIR}/"}/, not a case directory" >&2
+        exit 1
+    fi
+done
 if [[ -d "${DST}" && ! -d "${DST}/system" && -n "$(ls -A "${DST}")" ]]; then
     echo "Error: '${DST}' exists and is not a case directory" >&2
     exit 1
