@@ -11,6 +11,8 @@
 #   readme-tank fronts (at 0.1 m) and depth profiles of the tank runs
 #               README_TANK_DIRS (finished runs only), the 600 s runs of the
 #               README with the default first cell
+#   readme-tank-thin  the same for README_THIN_DIRS, the seven 600 s wedges
+#               from 3.7 to 200 Pa s
 #
 # Example: make run-tank MOLASSES_MU=high TANK_DIR=case-tank-wedge-high-dy50-600s
 #          make run-tank TANK_GEOMETRY=slice
@@ -28,8 +30,13 @@ README_TANK_T    := 30 120 300 600
 README_TANK_ARGS := --require-finished --front-at $(README_TANK_T) --huppert \
 	--plot docs/media/fronts-tank.svg --front-depth 0.1 \
 	--profiles docs/media/profiles-tank.svg --profile-times $(README_TANK_T)
+README_THIN_DIRS ?= $(foreach v,jan-sharp-exp2 jan-sharp-est jul-andrade jul-bs78 low central high,\
+	case-tank-wedge-$(v)-dy50-600s)
+README_THIN_ARGS := --require-finished --front-at $(README_TANK_T) \
+	--plot docs/media/fronts-tank-thin.svg --front-depth 0.1 \
+	--profiles docs/media/profiles-tank-thin.svg --profile-times $(README_TANK_T)
 
-.PHONY: run-tank readme-tank
+.PHONY: run-tank readme-tank readme-tank-thin
 
 run-tank: $(SOLVER_BIN) ## Step 5 with the real tank in TANK_DIR (TANK_GEOMETRY=wedge|slice, MOLASSES_MU)
 	TANK_DY1=$(TANK_DY1) TANK_REFINE_X=$(TANK_REFINE_X) END_TIME=$(END_TIME) WRITE_INTERVAL=$(WRITE_INTERVAL) \
@@ -43,3 +50,6 @@ run-tank: $(SOLVER_BIN) ## Step 5 with the real tank in TANK_DIR (TANK_GEOMETRY=
 
 readme-tank: ## Plot fronts and depth profiles of README_TANK_DIRS to docs/media/*-tank.svg (finished runs only)
 	$(MAKE) --no-print-directory metrics METRICS_DIRS="$(README_TANK_DIRS)" METRICS_ARGS="$(README_TANK_ARGS)"
+
+readme-tank-thin: ## Plot fronts and depth profiles of README_THIN_DIRS to docs/media/*-tank-thin.svg (finished runs only)
+	$(MAKE) --no-print-directory metrics METRICS_DIRS="$(README_THIN_DIRS)" METRICS_ARGS="$(README_THIN_ARGS)"
