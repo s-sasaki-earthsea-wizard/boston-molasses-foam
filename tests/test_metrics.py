@@ -540,6 +540,15 @@ def test_ritter_is_left_out_of_a_plot_of_wedges(tmp_path: Path, figures: list) -
     assert list(_lines(ax, metrics.case_label(m, False)).get_ydata()) == m.front_x_thin
 
 
+@pytest.mark.parametrize("depth", [0.5, 0.2])
+def test_fronts_are_drawn_at_the_two_depths_only(tmp_path: Path, figures: list, depth: float) -> None:
+    case = _tank_case(tmp_path, "wedge")
+    with pytest.raises(ValueError, match="known at depth 0.25 or 0.1 m"):
+        metrics.plot_fronts([evaluate(case)], [load_case(case)], tmp_path / "f.svg", with_huppert=True,
+                            depth=depth)
+    assert not figures
+
+
 def test_slice_and_wedge_share_a_plot(tmp_path: Path, figures: list) -> None:
     """One liquid in two geometries: two patterns and a Huppert front each; Ritter's for the slice."""
     cases = [_tank_case(tmp_path, g) for g in ("slice", "wedge")]

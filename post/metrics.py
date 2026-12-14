@@ -749,11 +749,15 @@ def plot_fronts(
             ``FRONT_DEPTH_THIN``.
 
     Raises:
-        ValueError: If the planar cases start from different columns
-            (``check_columns``) and Ritter's front is drawn.
+        ValueError: If ``depth`` is neither threshold (the metrics hold the
+            fronts at those two only), or if the planar cases start from
+            different columns (``check_columns``) and Ritter's front is drawn.
     """
     from post import plot as pp
 
+    if depth not in (FRONT_DEPTH, FRONT_DEPTH_THIN):
+        raise ValueError(f"the fronts are known at depth {FRONT_DEPTH:g} or {FRONT_DEPTH_THIN:g} m "
+                         f"(got {depth:g} m)")
     if with_ritter and (problem := check_columns(infos)):
         raise ValueError(problem)
 
