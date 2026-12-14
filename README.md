@@ -139,6 +139,7 @@ services:
 │   ├── plot.py              # panels (flow, temperature, depth, froude), layout
 │   ├── animate.py           # CLI: frames -> mp4 + GIF
 │   ├── metrics.py           # CLI: front, volume, bounds of reference runs; front and depth plots
+│   ├── escape.py            # smallest distance at which a runner escapes the front, d_min(t_r) (#16)
 │   ├── rest_layer.py        # CLI: rest layer against the 1D column on the same cells and erfc
 │   └── rest_layer_plot.py   # its figure
 ├── cooling/                 # 1D column: cooling of a liquid layer on the ground over hours (#9)
