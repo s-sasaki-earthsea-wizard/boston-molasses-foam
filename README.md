@@ -603,8 +603,11 @@ the axis is 0.31 m deep against 0.72 m at the wall of the slice. The front at
 0.25 m goes back once the layer behind it thins below 0.25 m: from 98 m at
 12.5 s in the low run, which has no column 0.25 m deep from 355.5 s on, and
 from 85 m at 17 s in the central run; the high run's reaches 83 m at 530 s.
-The distance reached is that of the front at 0.1 m, which advances in every
-run up to 600 s.
+The distance reached is that of the front at 0.1 m. Like the front at
+0.25 m, it is the farthest column of that depth at each written time, not
+the farthest so far, and it goes back once in the four runs: in the high
+run, from 63.2 m at 5.0 s to 59.7 m at 5.5 s, and is at 63.2 m again at
+7.0 s. In every run its value at 600 s is the farthest it reached.
 
 **Approach to the viscous current.** As in Step 5, the runs leave the wave
 stage ahead of Huppert's currents and approach them from above: the wedges
