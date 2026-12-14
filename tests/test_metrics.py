@@ -508,6 +508,18 @@ def test_volume_rows_name_both_units(tmp_path: Path) -> None:
     assert "| Tank slice central (55 Pa s) | Tank wedge central (55 Pa s) |" in table
 
 
+@pytest.mark.parametrize(("geometries", "noses"), [
+    (("slice",), "(x_N: 0.2)"),
+    (("wedge",), "(wedge r_N: 0.125)"),
+    (("slice", "wedge"), "(x_N: 0.2, wedge r_N: 0.125)"),
+])
+def test_growth_exponent_names_the_nose_of_each_geometry(tmp_path: Path, geometries: tuple[str, ...],
+                                                         noses: str) -> None:
+    table = metrics.table([evaluate(_tank_case(tmp_path, g), front_at=(600.0,)) for g in geometries])
+    (row,) = [line for line in table.splitlines() if "growth exponent" in line]
+    assert row.startswith(f"| growth exponent d ln x / d ln t, 2nd half; Huppert at h = 0.25 m {noses} |")
+
+
 def test_thin_front(tmp_path: Path) -> None:
     """A layer 0.2 m deep has no front at 0.25 m but one at 0.1 m."""
     m = evaluate(_tank_case(tmp_path, "wedge", depth=0.2), front_at=(600.0,))

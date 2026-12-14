@@ -598,8 +598,10 @@ def table(results: list[CaseMetrics]) -> str:
                          [f"{_fmt(getattr(m, at).get(key), '.1f')}, {_fmt(getattr(m, huppert_at).get(key), '.1f')}"
                           for m in results]))
     if results[0].front_at:
+        # Exponent of Huppert's nose in each geometry: x_N ~ t^(1/5), r_N ~ t^(1/8)
+        noses = ", ".join(dict.fromkeys("wedge r_N: 0.125" if m.axisymmetric else "x_N: 0.2" for m in results))
         rows += [
-            (f"growth exponent d ln x / d ln t, 2nd half; Huppert at h = {FRONT_DEPTH:g} m (x_N: 0.2)",
+            (f"growth exponent d ln x / d ln t, 2nd half; Huppert at h = {FRONT_DEPTH:g} m ({noses})",
              [f"{_fmt(m.growth_exponent, '.3f')}; {_fmt(m.huppert_exponent, '.3f')}" for m in results]),
             ("depth at the wall (wedge: on the axis) at the end, Huppert [m]",
              [f"{_fmt(m.wall_depth_end, '.2f')}, {_fmt(m.huppert_wall_depth_end, '.2f')}" for m in results]),
