@@ -531,7 +531,8 @@ def test_thin_front(tmp_path: Path) -> None:
 
 
 def test_ritter_is_left_out_of_a_plot_of_wedges(tmp_path: Path, figures: list) -> None:
-    case = _tank_case(tmp_path, "wedge")
+    # 0.2 m deep: no front at 0.25 m after t = 0, so the 0.1 m front drawn must be the thin one
+    case = _tank_case(tmp_path, "wedge", depth=0.2)
     metrics.plot_fronts([evaluate(case)], [load_case(case)], tmp_path / "f.svg", with_huppert=True, depth=0.1)
     (ax,) = figures[0].axes
     assert not any("Ritter" in t for t in _legend_texts(figures[0]))

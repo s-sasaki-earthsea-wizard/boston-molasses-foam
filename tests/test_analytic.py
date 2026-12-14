@@ -41,9 +41,18 @@ def test_huppert_front_at_a_depth(t: float) -> None:
     assert huppert(np.array([x_d]), t, AREA, G, NU).depth[0] == pytest.approx(0.25, rel=1e-9)
 
 
-def test_axisymmetric_needs_positive_time() -> None:
+@pytest.mark.parametrize("t", [0.0, -1.0])
+def test_axisymmetric_needs_positive_time(t: float) -> None:
     with pytest.raises(ValueError, match="t > 0"):
-        huppert_axisymmetric(np.array([0.0, 10.0]), 0.0, VOLUME, G, NU)
+        huppert_axisymmetric(np.array([0.0, 10.0]), t, VOLUME, G, NU)
+
+
+def test_axisymmetric_is_undefined_at_negative_radii() -> None:
+    t = 120.0
+    r_n = float(huppert_radius(t, VOLUME, G, NU))
+    depth = huppert_axisymmetric(np.array([-1.0, 0.0]), t, VOLUME, G, NU).depth
+    assert np.isnan(depth[0])
+    assert depth[1] == pytest.approx(4.0 * VOLUME / (3.0 * np.pi * r_n**2))
 
 
 @pytest.mark.parametrize("t", [30.0, 120.0, 600.0])
