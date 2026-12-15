@@ -637,6 +637,16 @@ _MESH_DASHES = [(0, (4, 2)), (0, (7, 2, 1.5, 2)), (0, (10, 3))]
 _HUPPERT_LS = (0, (1, 1.5))
 
 
+def ramp_colours(n: int) -> list[str]:
+    """Colours of ``n`` ordered viscosities, light (thinnest) to dark."""
+    import matplotlib as mpl
+
+    return _RAMP.get(n) or [
+        mpl.colors.to_hex(c) for c in mpl.colors.LinearSegmentedColormap.from_list(
+            "ramp", ["#6aabf1", "#0e3d7e"])(np.linspace(0, 1, n))
+    ]
+
+
 def _styles(results: list[CaseMetrics]) -> list[dict]:
     """Line style per case.
 
@@ -645,15 +655,10 @@ def _styles(results: list[CaseMetrics]) -> list[dict]:
     first case's are solid (water dotted), each other one dashed in its own
     pattern.
     """
-    import matplotlib as mpl
-
     from post import plot as pp
 
     mu_levels = sorted({m.mu0 for m in results if m.step is not None and m.step >= 4})
-    colours = _RAMP.get(len(mu_levels)) or [
-        mpl.colors.to_hex(c) for c in mpl.colors.LinearSegmentedColormap.from_list(
-            "ramp", ["#6aabf1", "#0e3d7e"])(np.linspace(0, 1, len(mu_levels)))
-    ]
+    colours = ramp_colours(len(mu_levels))
     meshes = list(dict.fromkeys((m.mesh, m.geometry) for m in results))
     styles = []
     for m in results:
