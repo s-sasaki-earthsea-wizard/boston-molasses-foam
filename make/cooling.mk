@@ -11,6 +11,9 @@
 #                 GIF into COOLING_ANIM_DIR (python -m cooling.animate; needs
 #                 ffmpeg). To keep the frames on another disk, make it a symlink
 #   readme-cooling-gif  cooling-anim + copy the GIF to docs/media for the README
+#   readme-viscosity    the viscosity sources against the seven variants of the
+#                 runs to VISCOSITY_FIGURE (python -m cooling.viscosity_sources);
+#                 the revision is that of cooling-runs
 #
 # Example: make cooling-runs COOLING_JOBS=4
 #          make cooling-anim COOLING_ANIM_ARGS='--thickness 0.02'
@@ -25,8 +28,9 @@ COOLING_REVISION  = $(shell git log -1 --format=%h -- cooling)$(if $(shell git s
 COOLING_ANIM_DIR  ?= anim-cooling
 COOLING_ANIM_ARGS ?=
 COOLING_GIF       := docs/media/cooling-heatmap.gif
+VISCOSITY_FIGURE  := docs/media/viscosity-sources.svg
 
-.PHONY: cooling-runs cooling-anim readme-cooling-gif
+.PHONY: cooling-runs cooling-anim readme-cooling-gif readme-viscosity
 
 cooling-runs: ## Run the cooling-column scenarios (#9): summary to docs/cooling, figures to docs/media
 	uv run python -m cooling.scenario --json $(COOLING_SUMMARY) --figures $(COOLING_FIGURES) \
@@ -38,3 +42,6 @@ cooling-anim: ## Heat maps of the cooling column over 12 h (#12): frames, mp4 an
 readme-cooling-gif: cooling-anim ## Copy the GIF of cooling-anim to docs/media for the README
 	mkdir -p docs/media
 	cp $(COOLING_ANIM_DIR)/cooling-heatmap.gif $(COOLING_GIF)
+
+readme-viscosity: ## Plot the viscosity sources against the variants of the runs to docs/media/viscosity-sources.svg
+	uv run python -m cooling.viscosity_sources --out $(VISCOSITY_FIGURE) --revision $(COOLING_REVISION)

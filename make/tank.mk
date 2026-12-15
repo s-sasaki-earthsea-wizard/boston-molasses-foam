@@ -17,6 +17,12 @@
 #               of ESCAPE_DIRS: escape needs d > d_min (#16, post/escape.py)
 #   readme-escape  escape of README_THIN_DIRS to docs/escape/summary.json and
 #               docs/media/escape-{curve,runner}.svg (finished runs only)
+#   prior       front speeds of PRIOR_DIRS against the 35 mph of the accounts
+#               and the radii of the wedges against Sharp et al. (2016) and
+#               Ward (2017) (post/prior_work.py)
+#   readme-prior  prior of README_PRIOR_DIRS (the seven wedges and the slice)
+#               to docs/prior/summary.json and
+#               docs/media/{front-speed-tank,radius-prior-work}.svg
 #
 # Example: make run-tank MOLASSES_MU=high TANK_DIR=case-tank-wedge-high-dy50-600s
 #          make run-tank TANK_GEOMETRY=slice
@@ -44,8 +50,13 @@ ESCAPE_DIRS ?= $(README_THIN_DIRS)
 ESCAPE_ARGS ?=
 README_ESCAPE_ARGS := --require-finished --json docs/escape/summary.json \
 	--curve docs/media/escape-curve.svg --runner docs/media/escape-runner.svg
+README_PRIOR_DIRS ?= $(README_THIN_DIRS) case-tank-slice-central-dy50-600s
+PRIOR_DIRS ?= $(README_PRIOR_DIRS)
+PRIOR_ARGS ?=
+README_PRIOR_ARGS := --require-finished --json docs/prior/summary.json \
+	--speed docs/media/front-speed-tank.svg --radius docs/media/radius-prior-work.svg
 
-.PHONY: run-tank readme-tank readme-tank-thin escape readme-escape
+.PHONY: run-tank readme-tank readme-tank-thin escape readme-escape prior readme-prior
 
 run-tank: $(SOLVER_BIN) ## Step 5 with the real tank in TANK_DIR (TANK_GEOMETRY=wedge|slice, MOLASSES_MU)
 	TANK_DY1=$(TANK_DY1) TANK_REFINE_X=$(TANK_REFINE_X) END_TIME=$(END_TIME) WRITE_INTERVAL=$(WRITE_INTERVAL) \
@@ -70,3 +81,11 @@ escape: ## Boundary distance d_min(t_r) of a runner against the fronts of ESCAPE
 
 readme-escape: ## d_min of README_THIN_DIRS to docs/escape/summary.json and docs/media/escape-*.svg (finished runs only)
 	$(MAKE) --no-print-directory escape ESCAPE_DIRS="$(README_THIN_DIRS)" ESCAPE_ARGS="$(README_ESCAPE_ARGS)"
+
+prior: ## Front speeds and radii of PRIOR_DIRS against the 35 mph and the prior work (host: uv)
+	@for d in $(PRIOR_DIRS); do test -f $$d/0/.stamp || { echo "Error: $$d has no results" >&2; exit 1; }; done
+	$(foreach d,$(PRIOR_DIRS),$(call need_centres,$(d)))
+	uv run python -m post.prior_work $(PRIOR_DIRS) $(PRIOR_ARGS)
+
+readme-prior: ## prior of README_PRIOR_DIRS to docs/prior/summary.json and docs/media/{front-speed-tank,radius-prior-work}.svg (finished runs only)
+	$(MAKE) --no-print-directory prior PRIOR_DIRS="$(README_PRIOR_DIRS)" PRIOR_ARGS="$(README_PRIOR_ARGS)"
