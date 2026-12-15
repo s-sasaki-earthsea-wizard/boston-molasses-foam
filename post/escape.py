@@ -1,4 +1,4 @@
-"""Smallest distance from the tank at which a runner escapes the front (#16).
+"""Boundary distance d_min(t_r) of a runner against the front of a run (#16).
 
 A runner starts at a distance d from the face of the liquid column, at x0,
 waits for a reaction time t_r after the instant opening of the tank (t = 0 of

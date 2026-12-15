@@ -14,8 +14,8 @@ dependencies = [
 # post/ is run as a module from the project root (python -m post.animate);
 # nothing is built or installed
 package = false
-# The project lives on a network share; the uv cache does not, so
-# hardlinks are not possible
+# Copy instead of hardlinking from the uv cache: the project lived on a
+# network share until 2026-12, and copies work wherever the cache is
 link-mode = "copy"
 
 [dependency-groups]

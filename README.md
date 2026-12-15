@@ -6,7 +6,7 @@ is inspired by the Boston Molasses Disaster (15 January 1919).
 
 Every OpenFOAM command runs in Docker; for the simulations the host only
 needs `make`, `bash`, `awk` and Docker Compose v2. The post-processing
-(`metrics`, `readme-fronts`, `readme-step5`, the animations), the 1D cooling
+(`metrics`, `escape`, the `readme-*` figures, the animations), the 1D cooling
 column (`cooling-runs`, `cooling-anim`, see [Cooling over hours](#cooling-over-hours-1d-column))
 and `make test` run on the host with [uv](https://docs.astral.sh/uv/);
 rendering the animations also needs `ffmpeg`.
@@ -143,7 +143,7 @@ services:
 │   ├── plot.py              # panels (flow, temperature, depth, froude), layout
 │   ├── animate.py           # CLI: frames -> mp4 + GIF
 │   ├── metrics.py           # CLI: front, volume, bounds of reference runs; front and depth plots
-│   ├── escape.py            # smallest distance at which a runner escapes the front, d_min(t_r) (#16)
+│   ├── escape.py            # boundary distance d_min(t_r) of a runner against the front (#16)
 │   ├── rest_layer.py        # CLI: rest layer against the 1D column on the same cells and erfc
 │   └── rest_layer_plot.py   # its figure
 ├── cooling/                 # 1D column: cooling of a liquid layer on the ground over hours (#9)
@@ -883,8 +883,10 @@ detail.
 **Temperature.** In Step 2 the heat is carried by the liquid: in the reference
 animation run, ≥ 99.5 % of the heat found in cells with alpha < 0.5 belongs to
 traces of liquid, and the mean liquid temperature drops by < 0.01 K in 15 s
-(Pe = UL/a ~ 10⁹). The panel therefore shows a uniform 20 °C liquid, the
-advection-only baseline for later runs that resolve interfacial cooling. The
+(Pe = UL/a ~ 10⁹). The panel therefore shows a uniform 20 °C liquid: the VOF
+runs carry the heat with the liquid but do not resolve its exchange at the
+interface (see [Known limitations](#known-limitations)), and the cooling is
+left to the [1D column](#cooling-over-hours-1d-column). The
 air is hidden on purpose: with one mixture temperature per cell, air that
 shared a cell with liquid traces takes the liquid temperature while holding
 < 0.1 % of the heat, and the laminar air flow carries it into warm "plumes"
@@ -1030,10 +1032,10 @@ to 1.0·10⁻¹⁰ of the largest change of the heat content of the molasses.
 
 ## Heat exchange with the ground: a layer at rest
 
-The ground is the next variable of the VOF runs (#7). With `GROUND=granite`,
-`set_step.sh` holds the bottom of `T` at the temperature two semi-infinite
-bodies take at once on contact, weighted by their effusivities
-e = √(k ρ c_p):
+This section checks the heat exchange with the ground in the VOF solver.
+With `GROUND=granite`, `set_step.sh` holds the bottom of `T` at the
+temperature two semi-infinite bodies take at once on contact, weighted by
+their effusivities e = √(k ρ c_p):
 
 ```text
 T_c = (e_l T_l + e_g T_g) / (e_l + e_g)
@@ -1108,9 +1110,14 @@ their exact values over the erfc profile (1.59 mm at 60 s, 5.02 mm at
   results. A bottom-refined Step 5 mesh needs the same and its own check of
   the alpha bounds.
 
-Not done yet: a spreading run with the ground. It waits for the mesh at the
-bottom and for the air under the current (#6), which sits where the ground
-cools the liquid.
+The spreading runs keep the adiabatic bottom, the default: the ground was
+dropped from the VOF runs on 2026-12-13
+([#7](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/issues/7#issuecomment-7674432569)),
+because the first cell of 50 mm takes only 9–28 % of the heat (table above)
+and a first cell fine enough for the heat brings back the sheet of molasses on
+a film of air of #6 (see [Known limitations](#known-limitations)). The cooling
+by the street is the 1D column's; `GROUND=granite` and this check stay in the
+repository.
 
 ## Known limitations
 
