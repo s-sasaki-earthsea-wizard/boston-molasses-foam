@@ -920,17 +920,20 @@ at 20.3 and 21.3 m/s, below Ritter's frictionless 24.2 m/s. Neither has the
 streets and buildings of 1919: on open ground the flow spreads like the
 wedge, down a street of constant width more like the slice.
 
-**Mesh check.** With Δx halved (the 60 s runs of the mesh checks above; one
-cell per interval is then 0.51 m/s), the peaks stay within one step of the
-finer mesh: 14.7 and 15.2 m/s at 55 Pa s, 16.3 and 17.3 m/s at 3.7 Pa s
-(h ≥ 0.25 m and 0.1 m). The time above 15.6 m/s is not robust. At 3.7 Pa s
-it grows from 2.5–3 to 2–3 s at 0.25 m and from 2–3.5 to 1.5–4.5 s at
-0.1 m, because 15.6 m/s lies between two steps of the coarse mesh (15.2 and
-16.3 m/s) but just above one of the fine mesh (15.7 m/s). So the time at
-35 mph is known to about a factor of two; the peak is not. At 55 Pa s
-neither mesh reaches 15.6 m/s.
+**Mesh check.** With Δx halved and the written interval kept at 0.5 s (the
+60 s runs of the mesh checks above; one cell per interval is then
+0.51 m/s), the peaks stay within one step of the finer mesh: 14.7 and
+15.2 m/s at 55 Pa s, 16.3 and 17.3 m/s at 3.7 Pa s (h ≥ 0.25 m and 0.1 m).
+The time above 15.6 m/s is not robust: at 3.7 Pa s it doubles at both
+depths, from 2.5–3 to 2–3 s at 0.25 m and from 2–3.5 to 1.5–4.5 s at 0.1 m.
+15.6 m/s lies between two steps of the coarse mesh (15.2 and 16.3 m/s) but
+just below one of the fine mesh (15.7 m/s), so the fine mesh counts
+intervals that the coarse one does not. The time also depends on how the
+written intervals cut the motion, since each speed is the mean over one
+interval: the 0.5–1.5 s above hold for intervals of 0.5 s that start at
+whole and half seconds. At 55 Pa s neither mesh reaches 15.6 m/s.
 
-![Radius of the front at a depth of 0.1 m against time on a log scale from 0.5 s to 3 h: the wedges rise to 74–139 m by 30 s and are at 95–127 m at 600 s; Sharp et al.'s inertial radius of 118 m at 35 s and their viscous radii of 77, 141 and 160 m at 35 s, 1 h and 2.8 h; Ward's equivalent radii of 25–80 m lie below every wedge](docs/media/radius-prior-work.svg)
+![Radius of the front at a depth of 0.1 m against time on a log scale from 0.5 s to 3 h: the wedges rise to 74–139 m by 30 s and are at 95–127 m at 600 s; Sharp et al.'s inertial radius of 118 m at 35 s and their viscous radii of 77, 141 and 160 m at 35 s, 1 h and 2.8 h; Ward's equivalent radii of 25–80 m lie below every wedge at the times both cover](docs/media/radius-prior-work.svg)
 
 *Radius of the front at h ≥ 0.1 m of the seven wedges against the inertial
 (triangle) and viscous (circles) radii of Sharp et al. and the radius of a
@@ -943,17 +946,21 @@ thin runs) from the axis. The two models of Sharp et al. give 118 m
 time, so the wedges span the gap between them: `high` is close to the
 viscous radius, the thin runs are beyond the inertial one. The flooded areas
 of Ward, as the radius of a circle of the same area, are 25–80 m, behind
-every wedge at every time (at 312 s, 79.8 m against 89.7–127.8 m). These are
-not like for like:
+every wedge at the six times that both cover, 3–312 s (at 312 s, 79.8 m
+against 89.7–127.8 m); his last time, 612 s, is after the runs end. These
+are not like for like:
 
 - Ward's flow meets buildings, Copps Hill and the harbour, and its area need
-  not be a circle around the tank. His values are read off a map clip that
-  does not label them, and its last two areas do not agree with the volume
-  (see the wiki page).
+  not be a circle around the tank. The radii use the area that his map clip
+  labels "Area Flooded", 0.020 km² from 5 min 12 s on; the clip shows a
+  second, smaller area at those times, which goes with its mean depth
+  ([review of PR #23](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/pull/23#discussion_r4929708901)).
 - Sharp et al.'s radii are read off their plots. Like the wedge, their models
   assume a full circle on flat ground.
-- The front at 0.1 m of the thin runs goes back after 20–25 s (see
-  [thinner molasses](#the-real-tank-thinner-molasses)), so it says nothing
+- The fronts at 0.1 m of the thin runs stop following the layer early: from
+  3.7 to 6.7 Pa s they go back after 20–25 s, and at 8.0 Pa s the front
+  stands at 127.3 m from 43 s on (see
+  [thinner molasses](#the-real-tank-thinner-molasses)). So they say nothing
   about the viscous radii at 1 and 2.8 h. The runs end at 600 s.
 
 ## Animations
