@@ -1,8 +1,16 @@
-# Project Name
+# 糖蜜の洪水を計算で確かめる (トークのスライド)
 
 ## プロジェクト概要
 
-プロジェクトの概要を記載します。
+boston-molasses-foam の計算を話す、VRChat 物理学集会のトークのスライド (2027-01-23、30 分ほど、話すのはダムブレイクの計算まで)。
+[lt-slide-template](https://github.com/s-sasaki-earthsea-wizard/lt-slide-template) の 811d0cf から取り込んだ (履歴は持ってきていない)。まだドラフト。
+
+- 数字は親リポジトリの README と wiki の Overview-in-Japanese から取る。どの版から取ったかは Appendix の「数字と図の版」に書く
+- 図は `slides-jp/assets/results` (親の `docs/media` への symlink) から読む。親で図を描き直すと、スライドの図も変わる。
+  `.gitignore` が `media` と `docs` を無視するので、その名前のディレクトリやリンクを作らない (コミットから黙って抜ける)
+- 模式図 `slides-jp/assets/figures/setup.svg` は wiki の `images/overview/setup.svg` (1c73a347bb9dc2310499c80af99c9d7507ca8523) の写し。wiki で直したら写し直す
+- 出典は親の README の Data credits を一次情報とし、スライドの出典 (Appendix) と `NOTICE` にも書く
+- `LICENSE` (Apache-2.0) はテンプレートから来た部分にだけかかる (`NOTICE`)
 
 ## 言語設定
 

@@ -172,6 +172,7 @@ services:
 ├── docs/escape/             # summary.json of the escape distances (#16)
 ├── docs/prior/              # summary.json of the front speeds and radii against the prior work
 ├── docs/verification/       # rest-layer.json, the comparison of the rest layer
+├── lt-slides/               # slides of the talk (reveal.js, in Japanese); figures through a symlink to docs/media
 ├── verification/rest-layer/ # flat layer at rest: 0.orig/, blockMeshDict, setFieldsDict
 ├── tank/                    # real tank: setFieldsDict; wedge/ with its blockMeshDict and 0.orig/
 ├── tests/                   # pytest: post/ on small synthetic cases, mesh and 0/ stamps of the case scripts,

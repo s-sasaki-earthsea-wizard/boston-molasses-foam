@@ -1,9 +1,16 @@
+lt-slides/ of boston-molasses-foam
+
+This directory comes from lt-slide-template
+(https://github.com/s-sasaki-earthsea-wizard/lt-slide-template) at
+commit 811d0cffb8994fed0600fe9b8f001eb8bf34d4ed.
+
 lt-slide-template
 Copyright 2026 Syota Sasaki
 
-The slide styles, scripts and documents of this repository are licensed
-under the Apache License, Version 2.0, or (at your option) any later
-version. See LICENSE.
+The slide styles, scripts and documents that come from lt-slide-template
+are licensed under the Apache License, Version 2.0, or (at your option)
+any later version. See LICENSE. The license covers those parts only,
+not the rest of boston-molasses-foam.
 
 The parts listed below are third-party works and keep their own terms.
 
@@ -51,7 +58,17 @@ scripts/subset-fonts.sh from the TTFs in https://github.com/google/fonts.
 Images (slides-jp/assets/images/)
 --------------------------------------------------------------------------
 title.png is a plain white placeholder made for this template. The
-other images are samples carried over from earlier talks and are not
-covered by the license above. A talk made from this template replaces
-them with images it has the right to use, and credits them in its own
-NOTICE.
+other images (icon_circle.png and qrcode.png) are samples carried over
+from earlier talks and are not covered by the license above.
+
+--------------------------------------------------------------------------
+Figures of this talk (slides-jp/assets/results, slides-jp/assets/figures)
+--------------------------------------------------------------------------
+slides-jp/assets/results is a symlink to docs/media of
+boston-molasses-foam: the figures and animations of its README, drawn
+from its runs. slides-jp/assets/figures/setup.svg is a copy of
+images/overview/setup.svg of the boston-molasses-foam wiki at commit
+1c73a347bb9dc2310499c80af99c9d7507ca8523. They are not covered by the
+license above. The data and the works they draw on are credited in the
+section "Data credits" of the README of boston-molasses-foam, and on the
+source slides (出典) of the appendix.

@@ -1,55 +1,32 @@
-# プロジェクト名
-プロジェクト名を書いてください。
+# Slides of the talk: the molasses flood, checked by computation
 
-## 概要
-プロジェクトの概要を書いてください。
-
-## 開発環境
-開発環境について書きます。以下が例です。
-
-- OS: Ubuntu-18.04 (AWS EC2 instance xrdp01-gui)
-- Python: 3.8.6
-
-## インストール方法
-インストール方法を書いてください。
-以下のようなコマンドを書くなどすると手順がわかりやすくなるでしょう。
-
-```
-make install
-```
-
-## 使い方
-実行方法やチュートリアルを書いてください。
-必要に応じてスクリーンショットや動画を使ってください。
-
-## その他
-必要なことがあれば書いてください。
-
-_____
-
-# Project name
-Write the name of the project.
-
-## Overview
-Write an overview of the project.
-
-## Development environment
-Write about the development environment. The following is an example.
-
-- OS: Ubuntu-18.04 (AWS EC2 instance xrdp01-gui)
-- Python: 3.8.6
-
-## Installation
-Write down the installation procedure.
-Commands will be useful to make clear as:
-
-```
-make install
-```
+The slides of a talk at the VRChat physics meetup (物理学集会) on 23 January 2027, about 30 minutes, on the dam break of the Boston molasses tank.
+They are a [reveal.js](https://revealjs.com/) deck in Japanese, written as Markdown in `slides-jp/index.html`, and still a draft.
 
 ## Usage
-Write a running procedure or tutorial.
-Use screenshots and videos if necessary.
 
-## Others
-Anything else, please write here.
+Run these in `lt-slides/`.
+
+| Target               | What it does                                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------------- |
+| `make serve`         | Serve `slides-jp/` at <http://localhost:8000> (`PORT=` and `HOST=` on the command line)               |
+| `make fonts`         | Subset the web fonts to the characters of `slides-jp/index.html`; run it after editing the slides     |
+| `make pdf`           | Export the deck to `slides-jp/slides-jp.pdf` with decktape (not versioned)                            |
+| `make update-reveal` | Vendor reveal.js again from its npm release (see the comment at the top of `scripts/update-reveal.sh`) |
+
+KaTeX is loaded from jsDelivr, so the math needs the network.
+The rules for writing the slides (size, chapters, parts, math in Markdown, the check of the fit) are in [CLAUDE.md](CLAUDE.md).
+
+## Figures and numbers
+
+- `slides-jp/assets/results` is a symlink to [`docs/media`](../docs/media) of this repository.
+  The slides show the figures and animations of the README as committed, so a `make readme-*` target that redraws one changes the slides as well.
+  It is not called `media`, as the `.gitignore` here ignores `media` and `docs`.
+- `slides-jp/assets/figures/setup.svg`, the schematic of Steps 1–5, is a copy of `images/overview/setup.svg` of the wiki at commit `1c73a347bb9dc2310499c80af99c9d7507ca8523`.
+- The numbers come from the README at `fbc221b65e87c040bf3e08f1a5572143ffc721d9` and the Overview-in-Japanese page of the wiki; the appendix slide 「数字と図の版」 says which.
+
+## Origin and license
+
+This directory comes from [lt-slide-template](https://github.com/s-sasaki-earthsea-wizard/lt-slide-template) at commit `811d0cffb8994fed0600fe9b8f001eb8bf34d4ed`, without its history.
+The parts from the template are under the Apache License 2.0 ([LICENSE](LICENSE)), which does not extend to the rest of this repository; reveal.js and the fonts keep their own licenses.
+See [NOTICE](NOTICE), and [Data credits](../README.md#data-credits) for the data the figures draw on.
