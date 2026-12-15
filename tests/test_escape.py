@@ -130,6 +130,18 @@ def test_reaction_time_next_to_a_missing_front_is_left_out() -> None:
     assert r == pytest.approx((5.0, 1.0))  # 5 m at 1.0 s, 10 - 7 * 0.75 = 4.75 m at 2.0 s
 
 
+def test_reaction_time_after_a_missing_front_is_left_out() -> None:
+    """The same with the front missing on the left of t_r: 6.5 m at 2 s, not NaN."""
+    r = min_safe_distance(np.array([0.0, 1.0, 2.0]), np.array([0.0, np.nan, 10.0]), 0.0, 7.0, 1.5)
+    assert r == pytest.approx((10.0 - 7.0 * 0.5, 2.0))
+
+
+def test_a_front_that_is_not_finite_is_left_out() -> None:
+    """+inf counts as no front, as NaN: the gap is 0 at 0 s and -1 m at 1 s."""
+    r = min_safe_distance(np.array([0.0, 0.5, 1.0]), np.array([X0, np.inf, X0 + 5.0]), X0, 6.0, 0.0)
+    assert r == pytest.approx((0.0, 0.0))
+
+
 def test_written_times_need_not_start_at_zero() -> None:
     t = _times()[3:]
     front = X0 + 5.0 * t
@@ -167,6 +179,15 @@ def test_curve_matches_the_single_values_and_grows_with_the_reaction_time() -> N
     assert np.all(d_slow >= d)
 
 
+def test_curve_keeps_the_shape_of_the_reaction_times() -> None:
+    t, front = np.array([0.0, 5.0]), np.array([X0, X0 + 50.0])
+    trs = np.array([[0.0, 1.0], [2.0, 3.0]])
+    d, ts = min_safe_distance_curve(t, front, X0, 6.0, trs)
+    assert d.shape == ts.shape == (2, 2)
+    for tr, dk, tk in zip(trs.ravel(), d.ravel(), ts.ravel()):
+        assert (dk, tk) == tuple(min_safe_distance(t, front, X0, 6.0, tr))
+
+
 @pytest.mark.parametrize(("times", "front", "speed", "tr", "message"), [
     ([0.0, 1.0], [X0, X0, X0], 6.0, 0.0, "same length"),
     ([], [], 6.0, 0.0, "not empty"),
@@ -174,11 +195,15 @@ def test_curve_matches_the_single_values_and_grows_with_the_reaction_time() -> N
     ([0.0, 1.0], [np.nan, np.nan], 6.0, 0.0, "undefined at every written time"),
     ([0.0, 1.0], [X0, X0], 0.0, 0.0, "speed must be positive"),
     ([0.0, 1.0], [X0, X0], np.nan, 0.0, "speed must be positive"),
+    ([0.0, 1.0], [X0, X0], np.inf, 0.0, "speed must be positive"),
     ([0.0, 1.0], [X0, X0], 6.0, -0.5, "reaction time must be zero or positive"),
+    ([0.0, 1.0], [X0, X0], 6.0, np.inf, "reaction time must be zero or positive"),
+    ([0.0, 1.0], [X0, X0], 6.0, np.nan, "reaction time must be zero or positive"),
 ])
 def test_bad_inputs_are_refused(times: list, front: list, speed: float, tr: float, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         min_safe_distance(np.array(times), np.array(front), X0, speed, tr)
+
 
 @pytest.mark.parametrize("x0", [np.nan, np.inf])
 def test_x0_must_be_finite(x0: float) -> None:

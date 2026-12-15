@@ -15,6 +15,7 @@ from post.escape import (
     REACTION_RANGE,
     REACTION_TIME,
     SPRINT_T50,
+    RunFronts,
     mean_speed,
     min_safe_distance,
     read_fronts,
@@ -89,6 +90,17 @@ def test_summary_holds_the_quoted_range_and_curve(tmp_path: Path) -> None:
             assert np.all(np.diff(curve["distance"]) >= 0)
 
 
+def test_range_ends_keep_their_own_closest_time() -> None:
+    """A front slower than both runners is closest when the runner starts: t* = t_r."""
+    front = np.array([0.0, 3.0])
+    run = RunFronts("slow", None, 55.0, None, 0.0, np.array([0.0, 3.0]), {0.25: front, 0.1: front})
+    for per_sex in summarise(run)["fronts"].values():
+        for r in per_sex.values():
+            assert (r["quoted"]["distance"], r["quoted"]["time"]) == pytest.approx((REACTION_TIME, REACTION_TIME))
+            for e, tr in zip(r["range"], REACTION_RANGE, strict=True):
+                assert (e["distance"], e["time"]) == pytest.approx((tr, tr))
+
+
 def test_a_front_that_never_forms_has_no_distance(tmp_path: Path) -> None:
     """No column 0.25 m deep after t = 0: no d_min at that depth, the table says so."""
     shallow = {name: (0.0, s) for name, (_, s) in LAYERS.items()}
@@ -115,9 +127,18 @@ def test_main_writes_the_json_and_prints_the_table(tmp_path: Path, capsys: pytes
     assert data["inputs"]["sprint_t50"] == SPRINT_T50
     assert data["inputs"]["front_depths"] == [0.25, 0.1]
     assert [r["variant"] for r in data["runs"]] == ["central", "low"]
+    for run in data["runs"]:
+        r = run["fronts"]["0.25"]["men"]
+        q, (lo, hi) = r["quoted"], r["range"]
+        assert f"{q['distance']:.1f} (t* {q['time']:g} s); {lo['distance']:.1f}–{hi['distance']:.1f}" in printed
     first = out.read_bytes()
     assert escape.main([str(a), str(b), "--json", str(out)]) == 0
     assert out.read_bytes() == first
+    curve, runner = tmp_path / "figs" / "curve.svg", tmp_path / "figs" / "runner.svg"
+    assert escape.main([str(a), str(b), "--curve", str(curve), "--runner", str(runner),
+                        "--runner-variant", "low"]) == 0
+    assert curve.read_text().lstrip().startswith("<?xml") and runner.read_text().lstrip().startswith("<?xml")
+    assert "low (20 Pa s)" in runner.read_text() and "central (55 Pa s)" not in runner.read_text()
 
 
 def test_unfinished_run_is_refused_before_any_output(tmp_path: Path) -> None:
@@ -146,6 +167,8 @@ def test_curves_have_a_panel_per_front_and_speed(tmp_path: Path, figures: list) 
         lines = [line for line in ax.get_lines() if not line.get_label().startswith("_")]
         # Thinnest first, as in the legend of post.metrics
         assert [line.get_label() for line in lines] == ["central (55 Pa s)", "high (200 Pa s)"]
+        assert [line.get_color() for line in lines] == metrics.ramp_colours(2)
+        assert [line.get_linestyle() for line in lines] == ["-", "-"]
         for line, run in zip(lines, runs[::-1]):
             expected, _ = escape.min_safe_distance_curve(run.times, run.fronts[depth], run.x0,
                                                          mean_speed(SPRINT_T50[sex]), curve)
@@ -169,19 +192,24 @@ def test_runner_touches_the_front_at_its_closest_time(tmp_path: Path, figures: l
 
 
 def test_overshoot_is_clipped_and_the_threshold_depth_counts(tmp_path: Path) -> None:
-    """alpha above 1 is clipped, and a column exactly as deep as a threshold reaches it.
+    """alpha outside [0, 1] is clipped, and a column exactly as deep as a threshold reaches it.
 
     Over x < 20 m: 0.24 m of liquid at alpha 1.05 (0.252 m unclipped, 0.242 m
-    clipped); over 20 <= x < 30 m: two full cells, 0.1 m.
+    clipped); over 20 <= x < 30 m: two full cells, 0.1 m, under an empty cell
+    at alpha -0.2 (0.09 m unclipped).
     """
     over = column_alpha(Y_FACES, np.where(X < 20.0, 0.24, 0.0)) * 1.05
-    exact = column_alpha(Y_FACES, np.where((X >= 20.0) & (X < 30.0), 0.1, 0.0))
+    band = (X >= 20.0) & (X < 30.0)
+    exact = column_alpha(Y_FACES, np.where(band, 0.1, 0.0))
+    exact[2, band] = -0.2
     initial = column_alpha(Y_FACES, np.where(X < 10.0, COLUMN, 0.0))
     fields = {"0": initial, "1": over + exact}
     case = write_case(tmp_path / "case", X_FACES, Y_FACES, {k: (a, np.zeros_like(a)) for k, a in fields.items()})
     grid = load_case(case).grid
     h = grid.column_sum(np.clip(fields["1"], 0.0, 1.0))
-    assert h[(X >= 20.0) & (X < 30.0)].min() == 0.1
+    assert h[band].min() == 0.1
+    assert grid.column_sum(fields["1"])[band].max() == pytest.approx(0.09)
+    assert grid.column_sum(fields["1"])[X < 20.0].min() == pytest.approx(0.252)
     run = read_fronts(case)
     m = metrics.evaluate(case)
     np.testing.assert_array_equal(run.fronts[0.25], m.front_x)
