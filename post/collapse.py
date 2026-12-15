@@ -313,6 +313,23 @@ def _positive(text: str) -> float:
     return value
 
 
+def _non_negative(text: str) -> float:
+    value = float(text)
+    if not (np.isfinite(value) and value >= 0.0):
+        raise argparse.ArgumentTypeError(f"must be non-negative and finite (got {text})")
+    return value
+
+
+def _positive_int(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"must be a positive integer (got {text})") from None
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be a positive integer (got {text})")
+    return value
+
+
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="python -m post.collapse", description=__doc__.split("\n")[0])
     p.add_argument("cases", type=Path, nargs="+", help="case directories, drawn top to bottom")
@@ -328,9 +345,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
                         "(default: 1); the GIF uses the first")
     p.add_argument("--dpi", type=_positive, default=200, help="frame resolution (default: 200 -> 1920 px)")
     p.add_argument("--gif-fps", type=_positive, default=12.5, help="GIF frame rate (default: 12.5)")
-    p.add_argument("--gif-width", type=int, default=960, help="GIF width [px] (default: 960)")
-    p.add_argument("--hold", type=float, default=1.5, help="hold the last frame [s] (default: 1.5)")
-    p.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1), help="parallel render processes")
+    p.add_argument("--gif-width", type=_positive_int, default=960, help="GIF width [px] (default: 960)")
+    p.add_argument("--hold", type=_non_negative, default=1.5, help="hold the last frame [s] (default: 1.5)")
+    p.add_argument("--jobs", type=_positive_int, default=min(8, os.cpu_count() or 1),
+                   help="parallel render processes")
     return p.parse_args(argv)
 
 

@@ -209,12 +209,25 @@ def test_main_refuses_runs_without_every_window_time_before_drawing(tmp_path: Pa
     assert not (tmp_path / "out").exists()
 
 
-@pytest.mark.parametrize("option", ["--speed", "--t-max", "--x-max", "--speed-max"])
+@pytest.mark.parametrize("option", ["--speed", "--t-max", "--x-max", "--speed-max", "--dpi", "--gif-fps"])
 @pytest.mark.parametrize("value", ["0", "-1", "nan", "inf"])
 def test_parse_args_refuses_values_that_are_not_positive(option: str, value: str) -> None:
     with pytest.raises(SystemExit):
         collapse.parse_args(["case", option, value])
 
+
+@pytest.mark.parametrize(("option", "value"), [("--gif-width", "0"), ("--gif-width", "-1"), ("--gif-width", "1.5"),
+                                               ("--gif-width", "nan"), ("--jobs", "0"), ("--jobs", "-2"),
+                                               ("--jobs", "2.5"), ("--hold", "-1"), ("--hold", "nan"),
+                                               ("--hold", "inf")])
+def test_parse_args_refuses_sizes_jobs_and_holds_out_of_range(option: str, value: str) -> None:
+    with pytest.raises(SystemExit):
+        collapse.parse_args(["case", option, value])
+
+
+def test_parse_args_accept_no_hold() -> None:
+    args = collapse.parse_args(["case", "--hold", "0", "--gif-width", "480", "--jobs", "1"])
+    assert (args.hold, args.gif_width, args.jobs) == (0.0, 480, 1)
 
 
 def _numbered_frames(path: Path, n: int, size: tuple[int, int]) -> Path:
