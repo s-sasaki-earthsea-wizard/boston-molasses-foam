@@ -53,6 +53,9 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `readme-escape` | `escape` of the seven wedges to `docs/escape/summary.json` and `docs/media/escape-*.svg` |
 | `prior`         | Front speeds and radii of `PRIOR_DIRS` against the 35 mph and the prior work (host: uv) |
 | `readme-prior`  | `prior` of the seven wedges and the central slice to `docs/prior/summary.json` and `docs/media/{front-speed-tank,radius-prior-work}.svg` |
+| `run-tank-collapse` | Dense 0–30 s reruns, written every 0.02 s, of the wedges `central` and `jan-sharp-exp2` for the clip of the collapse (#13) |
+| `anim-collapse` | Side view of the collapse of `COLLAPSE_DIRS`, 0–10 s: frames, an mp4 in real time and one at half speed, and a GIF (host: uv + ffmpeg) |
+| `readme-collapse` | `anim-collapse` + copy the GIF to `docs/media/collapse-tank.gif` |
 | `cooling-runs`  | Run the 1D cooling column (#9); summary to `docs/cooling/summary.json`, figures to `docs/media/cooling-*.svg` (host: uv) |
 | `cooling-anim`  | Heat maps of the cooling column over 12 h (#12): frames, mp4 and GIF into `COOLING_ANIM_DIR` (host: uv + ffmpeg) |
 | `readme-cooling-gif` | `cooling-anim` + copy the GIF to `docs/media/cooling-heatmap.gif` |
@@ -127,7 +130,8 @@ services:
 │   ├── post.mk              # run-anim, anim, readme-gif, metrics, readme-fronts, readme-step5
 │   ├── cooling.mk           # cooling-runs, cooling-anim, readme-cooling-gif, readme-viscosity
 │   ├── verify.mk            # run-rest, rest-study, rest-check, readme-rest
-│   └── tank.mk              # run-tank, readme-tank(-thin), escape, readme-escape, prior, readme-prior
+│   └── tank.mk              # run-tank, readme-tank(-thin), escape, readme-escape, prior, readme-prior,
+│                            # run-tank-collapse, anim-collapse, readme-collapse
 ├── docker/
 │   ├── Dockerfile           # opencfd/openfoam-dev:2312 + project overrides
 │   ├── docker-compose.yml   # mounts the project root at /work
@@ -145,6 +149,7 @@ services:
 │   ├── analytic.py          # Ritter solution with the wall reflection, Huppert's viscous currents
 │   ├── plot.py              # panels (flow, temperature, depth, froude), layout
 │   ├── animate.py           # CLI: frames -> mp4 + GIF
+│   ├── collapse.py          # CLI: side view of the collapse of the real tank, runs stacked, with their front speeds
 │   ├── metrics.py           # CLI: front, volume, bounds of reference runs; front and depth plots
 │   ├── escape.py            # boundary distance d_min(t_r) of a runner against the front (#16)
 │   ├── prior_work.py        # CLI: front speeds against the 35 mph, radii against Sharp et al. and Ward
@@ -1019,6 +1024,45 @@ collapse is non-hydrostatic and deviates from shallow-water theory. Ritter's
 solution is frictionless, and so is the water run in practice (see
 [Known limitations](#known-limitations)): the agreement does not mean the
 front speed or shape is realistic.
+
+### The real tank: the collapse (#13)
+
+![Side view of the collapse of the real tank over the first 10 s: two wedges, 55 Pa s above and 3.7 Pa s below, at true scale with the liquid coloured by speed; the 15 m column falls and spreads, by 4 s it is less than 2 m deep and by 10 s a thin layer with its front at a depth of 0.1 m at 83 and 119 m; below, the speed of that front in steps of 0.5 s rises to 15.2 and 17.3 m/s between 1.5 and 3.5 s, the 3.7 Pa s run above the 35 mph line from 2 to 3.5 s, and falls after that](docs/media/collapse-tank.gif)
+
+```bash
+make run-tank-collapse   # reruns of 0–30 s, written every 0.02 s (create the NAS symlinks first)
+make anim-collapse       # -> case-tank-wedge-central-dy50-anim30/postProcessing/collapse/
+                         #    {frames/,collapse-1x.mp4,collapse-0.5x.mp4,collapse.gif}
+make readme-collapse     # anim-collapse + copy the GIF to docs/media/collapse-tank.gif
+```
+
+The wedges `central` (55 Pa s) and `jan-sharp-exp2` (3.7 Pa s) of
+[the real tank](#the-real-tank) over the first 10 s, one above the other at
+true scale; x is the distance from the tank axis. The liquid is coloured by
+its speed on one scale for both runs, 0–20 m/s (the liquid of both stays
+below 18.5 m/s over these 10 s, checked every 0.1 s), and the triangle marks
+the front at a depth of 0.1 m. Below the strips, the speed of the farthest
+front so far at that depth, the mean over each 0.5 s, as in
+[front speed and prior work](#the-real-tank-front-speed-and-prior-work):
+solid up to the clock, faint ahead of it. By 4 s the layer is less than 2 m
+deep, and by 10 s it is a line at this scale.
+
+The 600 s runs are written every 0.5 s, 8 frames over the collapse, so the
+clip is drawn from reruns of the first 30 s written every 0.02 s
+(`run-tank-collapse`; the same mesh and inputs, `END_TIME=30
+WRITE_INTERVAL=0.02`). The solver shortens its time step to land on each
+written time, so the reruns are not bit-identical to the 600 s runs. At the
+times both write over these 10 s (every 0.5 s), the fronts at 0.1 m are
+within one cell (0.51 m) of the 600 s runs at 3.7 Pa s and within two cells
+at 55 Pa s; the peak speeds (15.2 and 17.3 m/s) are the same, and so are the
+intervals above 15.6 m/s at 0.1 m (none at 55 Pa s, 2–3.5 s at 3.7 Pa s).
+
+`post/collapse.py` (`python -m post.collapse --help`) renders the frames once
+at 1920 × 1142 px; `collapse-1x.mp4` plays them in real time (50 fps) and
+`collapse-0.5x.mp4` at half speed (25 fps), both H.264 for the talk; the GIF
+is the same frames at 960 px and 12.5 fps, in real time (1.0 MB). Rendering
+twice gave the same bytes for the 501 frames, both mp4 files and the GIF
+(matplotlib and ffmpeg 6.1.1 of this host; other versions may differ).
 
 ## Cooling over hours: 1D column
 
