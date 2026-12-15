@@ -196,6 +196,25 @@ def _layout(runs: list[Run], s: Settings) -> tuple[float, float, float]:
     return plot_w, strip_h, round(pp.HEADER + body + pp.FOOTER, 2)
 
 
+def _styles(runs: list[Run], colours: dict, widths: dict) -> list[dict]:
+    """Colour, width and dashes of each run's lines: by its viscosity, dashed for a repeat of one.
+
+    The first run of each viscosity is solid; later ones (e.g. a rerun or
+    another mesh) take the dashes of ``post.metrics``, in order.
+    """
+    from post.metrics import _MESH_DASHES
+
+    seen: dict[float, int] = {}
+    styles = []
+    for r in runs:
+        mu0 = r.info.mu0_liquid
+        repeat = seen.get(mu0, 0)
+        seen[mu0] = repeat + 1
+        ls = "-" if repeat == 0 else _MESH_DASHES[(repeat - 1) % len(_MESH_DASHES)]
+        styles.append({"color": colours[mu0], "lw": widths[mu0], "ls": ls})
+    return styles
+
+
 def draw_frame(runs: list[Run], k: int, s: Settings):
     """Figure of the ``k``-th written time of the runs."""
     import matplotlib as mpl
@@ -215,6 +234,7 @@ def draw_frame(runs: list[Run], k: int, s: Settings):
     levels = sorted({r.info.mu0_liquid for r in runs})
     colours = dict(zip(levels, ramp_colours(len(levels))))
     widths = dict(zip(levels, np.linspace(*LINE_WIDTHS[::-1], len(levels)) if len(levels) > 1 else LINE_WIDTHS[:1]))
+    styles = _styles(runs, colours, widths)
 
     with mpl.rc_context(pp._RC):
         fig = Figure(figsize=(pp.FIG_WIDTH, fig_h), facecolor=pp.SURFACE)
@@ -224,7 +244,7 @@ def draw_frame(runs: list[Run], k: int, s: Settings):
                  family="monospace", ha="right", va="center")
 
         top, strips = pp.HEADER, []
-        for r in runs:
+        for r, style in zip(runs, styles):
             top += pp.STRIP_TITLE
             ax = fig.add_axes((left, (fig_h - top - strip_h) / fig_h, width, strip_h / fig_h))
             frame = load_frame(r.info, r.info.times[k], temperature=False)
@@ -234,7 +254,7 @@ def draw_frame(runs: list[Run], k: int, s: Settings):
             if np.isfinite(r.front[k]):
                 ax.plot([r.front[k]], [0.0], marker=6, ms=7, color=pp.INK, clip_on=False, zorder=4)
             # The title is a legend entry: its line is the run's line in the speed panel
-            ax.legend(handles=[Line2D([], [], color=colours[r.info.mu0_liquid], lw=2.0,
+            ax.legend(handles=[Line2D([], [], color=style["color"], ls=style["ls"], lw=2.0,
                                       label=f"{r.label} · ▲ front at h ≥ {FRONT_DEPTH:g} m")],
                       loc="lower left", bbox_to_anchor=(0.0, 1.0), borderaxespad=0.0, borderpad=0.15,
                       handlelength=1.6, fontsize=8.5, labelcolor=pp.INK_SECONDARY)
@@ -267,18 +287,17 @@ def draw_frame(runs: list[Run], k: int, s: Settings):
         ax.annotate(f"{HISTORICAL_MPH:g} mph = {HISTORICAL_SPEED:.1f} m/s, the historical accounts",
                     (0.99 * s.t_max, HISTORICAL_SPEED), xytext=(0, 2), textcoords="offset points",
                     ha="right", va="bottom", color=pp.INK, fontsize=8)
-        # Thinnest first, so the darker lines lie on the lighter ones
-        for r in sorted(runs, key=lambda r: r.info.mu0_liquid):
-            colour, lw = colours[r.info.mu0_liquid], widths[r.info.mu0_liquid]
+        # Thinnest first, so the darker lines lie on the lighter ones (a stable sort: runs of one viscosity in order)
+        for r, style in sorted(zip(runs, styles), key=lambda rs: rs[0].info.mu0_liquid):
             keep = r.t_a < s.t_max - TIME_TOLERANCE
             x, y = np.r_[r.t_a[keep], r.t_b[keep][-1]], np.r_[r.speed[keep], r.speed[keep][-1]]
             # The whole series faint, the intervals that have ended by t solid
-            ax.step(x, y, where="post", color=colour, lw=lw, alpha=0.25, zorder=2)
+            ax.step(x, y, where="post", **style, alpha=0.25, zorder=2)
             done = r.t_b[keep] <= t + TIME_TOLERANCE
             if done.any():
                 ax.step(np.r_[r.t_a[keep][done], r.t_b[keep][done][-1]],
                         np.r_[r.speed[keep][done], r.speed[keep][done][-1]],
-                        where="post", color=colour, lw=lw, zorder=3, label=r.label)
+                        where="post", **style, zorder=3, label=r.label)
         ax.axvline(t, color=pp.INK_MUTED, lw=0.8, zorder=4)
         ax.set(xlim=(0.0, s.t_max), ylim=(0.0, s.speed_max), xlabel="time [s]", ylabel="front speed [m/s]")
         ax.set_title(f"Speed of the farthest front so far at h ≥ {FRONT_DEPTH:g} m, the mean over each "

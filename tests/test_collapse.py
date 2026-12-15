@@ -116,6 +116,7 @@ def test_draw_frame_holds_the_scales_and_shows_the_speeds_up_to_its_time(tmp_pat
     # One interval of 0.5 s has ended by 0.75 s: solid up to 0.5 s, the whole series faint
     solid = [line for line in speed.get_lines() if line.get_label() in {r.label for r in runs}]
     assert [line.get_label() for line in solid] == ["low, μ₀ = 20 Pa s", "central, μ₀ = 55 Pa s"]
+    assert [line.get_linestyle() for line in solid] == ["-", "-"]
     np.testing.assert_allclose(solid[1].get_xdata(), [0.0, 0.5])
     np.testing.assert_allclose(solid[1].get_ydata(), [16.0, 16.0])
     faint = [line for line in speed.get_lines() if line.get_alpha() == 0.25]
@@ -144,6 +145,19 @@ def test_draw_frame_has_no_solid_speed_before_the_first_interval_ends(tmp_path: 
     runs = read_runs([_case(tmp_path / "central")], 1.5)
     fig = draw_frame(runs, 1, Settings(t_max=1.5))  # 0.25 s
     assert not [line for line in fig.axes[2].get_lines() if line.get_label() == runs[0].label]
+
+
+def test_runs_of_one_viscosity_are_told_apart_by_dashes(tmp_path: Path) -> None:
+    """A rerun next to its run: the same colour, the second dashed, in the speed panel and the strip title."""
+    runs = read_runs([_case(tmp_path / "central"), _case(tmp_path / "twin")], 1.0)
+    fig = draw_frame(runs, 4, Settings(t_max=1.0))
+    solid = [line for line in fig.axes[3].get_lines() if line.get_label() in {r.label for r in runs}]
+    faint = [line for line in fig.axes[3].get_lines() if line.get_alpha() == 0.25]
+    for lines in (solid, faint):
+        assert len({line.get_color() for line in lines}) == 1
+        assert [line.get_linestyle() for line in lines] == ["-", "--"]
+    swatches = [ax.get_legend().legend_handles[0] for ax in fig.axes[:2]]
+    assert [line.get_linestyle() for line in swatches] == ["-", "--"]
 
 
 def test_frames_are_byte_identical(tmp_path: Path) -> None:
