@@ -101,7 +101,7 @@ def test_a_front_that_never_forms_has_no_distance(tmp_path: Path) -> None:
                                 {0.25: np.full(run.times.size, np.nan), 0.1: run.fronts[0.1]})
     s_none = summarise(run_none)
     assert s_none["fronts"]["0.25"] is None
-    assert "| central | 55 | – | – |" in escape.table([s_none])
+    assert "| case | central | 55 | – | – |" in escape.table([s_none])
 
 
 def test_main_writes_the_json_and_prints_the_table(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
@@ -110,7 +110,7 @@ def test_main_writes_the_json_and_prints_the_table(tmp_path: Path, capsys: pytes
     out = tmp_path / "out" / "summary.json"
     assert escape.main([str(a), str(b), "--require-finished", "--json", str(out)]) == 0
     printed = capsys.readouterr().out
-    assert "| central | 55 |" in printed and "| low | 20 |" in printed
+    assert "| a | central | 55 |" in printed and "| b | low | 20 |" in printed
     data = json.loads(out.read_text())
     assert data["inputs"]["sprint_t50"] == SPRINT_T50
     assert data["inputs"]["front_depths"] == [0.25, 0.1]

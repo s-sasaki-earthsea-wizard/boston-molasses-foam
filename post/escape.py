@@ -257,10 +257,10 @@ def summary(runs: list[RunFronts]) -> dict:
 def table(summaries: list[dict]) -> str:
     """Markdown table: d_min (t*) at the quoted t_r and its range, per front and speed."""
     depths = list(summaries[0]["fronts"])
-    head = ["Run", "mu0 [Pa s]"] + [f"h >= {d} m, 50 m in {SPRINT_T50[s]:g} s" for d in depths for s in SEXES]
+    head = ["Run", "Variant", "mu0 [Pa s]"] + [f"h >= {d} m, 50 m in {SPRINT_T50[s]:g} s" for d in depths for s in SEXES]
     rows = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for s in summaries:
-        cells = [s["variant"] or s["case"], f"{s['mu0']:g}"]
+        cells = [s["case"], s["variant"] or "–", f"{s['mu0']:g}"]
         for d in depths:
             for sex in SEXES:
                 r = (s["fronts"][d] or {}).get(sex)
