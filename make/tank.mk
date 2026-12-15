@@ -28,8 +28,9 @@
 #               clip of the collapse (#13); make the NAS symlinks first
 #   anim-collapse  side view of the collapse of COLLAPSE_DIRS, 0-10 s: frames,
 #               an mp4 in real time and one at half speed, and a GIF, in
-#               COLLAPSE_OUT (post/collapse.py; host: uv, ffmpeg)
-#   readme-collapse  anim-collapse + the GIF to docs/media/collapse-tank.gif
+#               COLLAPSE_OUT, named COLLAPSE_NAME (it overrides a --name in
+#               COLLAPSE_ARGS) (post/collapse.py; host: uv, ffmpeg)
+#   readme-collapse  anim-collapse + its GIF to docs/media/collapse-tank.gif
 #
 # Example: make run-tank MOLASSES_MU=high TANK_DIR=case-tank-wedge-high-dy50-600s
 #          make run-tank TANK_GEOMETRY=slice
@@ -66,6 +67,7 @@ COLLAPSE_VARIANTS ?= central jan-sharp-exp2
 COLLAPSE_DIRS     ?= $(foreach v,$(COLLAPSE_VARIANTS),case-tank-wedge-$(v)-dy50-anim30)
 COLLAPSE_ARGS     ?= --t-max 10 --speed 1 --speed 0.5
 COLLAPSE_OUT      ?= $(firstword $(COLLAPSE_DIRS))/postProcessing/collapse
+COLLAPSE_NAME     ?= collapse
 README_COLLAPSE_GIF := docs/media/collapse-tank.gif
 
 .PHONY: run-tank readme-tank readme-tank-thin escape readme-escape prior readme-prior \
@@ -110,8 +112,8 @@ run-tank-collapse: ## Dense 0-30 s reruns (every 0.02 s) of the wedges of COLLAP
 anim-collapse: ## Side view of the collapse of COLLAPSE_DIRS: frames, mp4s (1x, 0.5x) and GIF in COLLAPSE_OUT (host: uv, ffmpeg)
 	@for d in $(COLLAPSE_DIRS); do test -f $$d/0/.stamp || { echo "Error: $$d has no results; run 'make run-tank-collapse' first" >&2; exit 1; }; done
 	$(foreach d,$(COLLAPSE_DIRS),$(call need_centres,$(d)))
-	uv run python -m post.collapse $(COLLAPSE_DIRS) --out $(COLLAPSE_OUT) $(COLLAPSE_ARGS)
+	uv run python -m post.collapse $(COLLAPSE_DIRS) --out $(COLLAPSE_OUT) $(COLLAPSE_ARGS) --name $(COLLAPSE_NAME)
 
 readme-collapse: anim-collapse ## Copy the GIF of the collapse to docs/media/collapse-tank.gif for the README
 	mkdir -p docs/media
-	cp $(COLLAPSE_OUT)/collapse.gif $(README_COLLAPSE_GIF)
+	install -m 644 $(COLLAPSE_OUT)/$(COLLAPSE_NAME).gif $(README_COLLAPSE_GIF)
