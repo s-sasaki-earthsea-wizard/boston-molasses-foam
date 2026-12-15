@@ -19,6 +19,7 @@ from post.escape import (
     mean_speed,
     min_safe_distance,
     read_fronts,
+    runner_distance,
     summarise,
 )
 from post.frames import load_case
@@ -189,6 +190,44 @@ def test_runner_touches_the_front_at_its_closest_time(tmp_path: Path, figures: l
         front = np.interp(t, run.times, run.fronts[0.25]) - run.x0
         assert y == pytest.approx(front)
         assert not math.isclose(esc.distance, 0.0)
+    _assert_runners(ax, run, escape.RUNNER_END)
+
+
+def _assert_runners(ax, run: RunFronts, end: float) -> None:
+    """The runners wait at d_min until t_r, then run at v; axis, fronts and runners end at ``end``."""
+    assert ax.get_xlim() == (0.0, end)
+    runners = [line for line in ax.get_lines() if line.get_label().startswith("runner,")]
+    fronts = [line for line in ax.get_lines() if line.get_label().startswith("front at")]
+    assert len(runners) == 2 and len(fronts) == 2
+    for line, sex in zip(runners, ("men", "women")):
+        v = mean_speed(SPRINT_T50[sex])
+        esc = min_safe_distance(run.times, run.fronts[0.25], run.x0, v, REACTION_TIME)
+        x, y = np.asarray(line.get_xdata()), np.asarray(line.get_ydata())
+        assert x[0] == 0.0 and x[-1] == end
+        np.testing.assert_allclose(y[x <= REACTION_TIME], esc.distance)
+        np.testing.assert_allclose(y, esc.distance + v * np.maximum(x - REACTION_TIME, 0.0))
+        np.testing.assert_allclose(y, esc.distance + runner_distance(x, v, REACTION_TIME))
+    for line, depth in zip(fronts, (0.25, 0.1)):
+        keep = run.times <= end
+        np.testing.assert_array_equal(line.get_xdata(), run.times[keep])
+        np.testing.assert_array_equal(line.get_ydata(), run.fronts[depth][keep] - run.x0)
+
+
+def test_runner_axis_reaches_a_late_closest_time(figures: list) -> None:
+    """A front at 7 m/s until 20 s outruns both runners until then.
+
+    t* = 20 s, on the end of the shortest axis: the axis goes on to 25 s, at
+    least 1 s after t*.
+    """
+    t = np.arange(0.0, 40.25, 0.5)
+    front = 7.0 * np.minimum(t, 20.0)
+    run = RunFronts("late", "low", 20.0, None, 0.0, t, {0.25: front, 0.1: front + 2.0})
+    escape.plot_runner(run, Path("runner.svg"))
+    (fig,) = figures
+    (ax,) = fig.axes
+    dots = [line for line in ax.get_lines() if line.get_marker() == "o"]
+    assert [line.get_xdata()[0] for line in dots] == [20.0, 20.0]
+    _assert_runners(ax, run, 25.0)
 
 
 def test_overshoot_is_clipped_and_the_threshold_depth_counts(tmp_path: Path) -> None:

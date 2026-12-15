@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -150,7 +151,8 @@ def min_safe_distance_curve(times: np.ndarray, front: np.ndarray, x0: float, spe
 
 CURVE_STEP = 0.1  # [s] step of the curve d_min(t_r)
 CURVE_DEPTH = 0.25  # [m] front of the runner figure (the main front of #16)
-RUNNER_END = 20.0  # [s] end of the time axis of the runner figure
+RUNNER_END = 20.0  # [s] shortest time axis of the runner figure
+RUNNER_TICK = 5.0  # [s] a longer axis ends on a multiple of this, at least 1 s after the latest t*
 SEXES = ("men", "women")
 
 
@@ -343,21 +345,27 @@ def plot_curves(runs: list[RunFronts], out: Path) -> None:
 
 
 def plot_runner(run: RunFronts, out: Path) -> None:
-    """Fronts of one run against the runners that just escape the front at ``CURVE_DEPTH``."""
+    """Fronts of one run against the runners that just escape the front at ``CURVE_DEPTH``.
+
+    The time axis runs to ``RUNNER_END``, or further when a runner is touched
+    later, so that both t* lie on it.
+    """
     from post import plot as pp
     from post.metrics import _save
 
     fig, axes = _figure("escape-runner", (pp.FIG_WIDTH, 4.6), 1, 1)
     ax = axes[0, 0]
     t = run.times
-    keep = t <= RUNNER_END
+    speeds = [mean_speed(SPRINT_T50[sex]) for sex in SEXES]
+    escapes = [min_safe_distance(t, run.fronts[CURVE_DEPTH], run.x0, v, REACTION_TIME) for v in speeds]
+    end = max(RUNNER_END, RUNNER_TICK * math.ceil((max(e.time for e in escapes) + 1.0) / RUNNER_TICK))
+    keep = t <= end
     for depth, ls in zip(run.fronts, ("-", pp.DASH)):
         ax.plot(t[keep], run.fronts[depth][keep] - run.x0, color=pp.SERIES, lw=2.0, ls=ls,
                 label=f"front at h ≥ {depth:g} m")
-    tt = np.linspace(0.0, RUNNER_END, 401)
-    for sex, colour, ls in zip(SEXES, (pp.INK, pp.INK_SECONDARY), ("-", (0, (6, 2, 1.5, 2)))):
-        v = mean_speed(SPRINT_T50[sex])
-        esc = min_safe_distance(t, run.fronts[CURVE_DEPTH], run.x0, v, REACTION_TIME)
+    tt = np.array([0.0, REACTION_TIME, end])  # the runner's corners
+    for sex, v, esc, colour, ls in zip(SEXES, speeds, escapes, (pp.INK, pp.INK_SECONDARY),
+                                       ("-", (0, (6, 2, 1.5, 2)))):
         ax.plot(tt, esc.distance + runner_distance(tt, v, REACTION_TIME), color=colour, lw=1.4, ls=ls,
                 label=f"runner, 50 m in {SPRINT_T50[sex]:g} s, from d_min = {esc.distance:.1f} m")
         ax.plot([esc.time], [esc.distance + float(runner_distance(esc.time, v, REACTION_TIME))], "o",
@@ -365,7 +373,7 @@ def plot_runner(run: RunFronts, out: Path) -> None:
     ax.axvline(REACTION_TIME, color=pp.INK_MUTED, lw=0.8, ls=pp.DASH)
     ax.text(REACTION_TIME + 0.2, 0.97, f"t_r = {REACTION_TIME:g} s", transform=ax.get_xaxis_transform(),
             color=pp.INK_SECONDARY, va="top", fontsize=8)
-    ax.set(xlim=(0, RUNNER_END), ylim=(0, None), xlabel="time [s]",
+    ax.set(xlim=(0, end), ylim=(0, None), xlabel="time [s]",
            ylabel="distance from the tank wall [m]")
     ax.grid(True, color=pp.GRIDLINE, linewidth=0.6)
     ax.set_title(f"{run.label}; dots: t*, where the front comes closest", fontsize=9, color=pp.INK_SECONDARY)
