@@ -6,7 +6,7 @@ is inspired by the Boston Molasses Disaster (15 January 1919).
 
 Every OpenFOAM command runs in Docker; for the simulations the host only
 needs `make`, `bash`, `awk` and Docker Compose v2. The post-processing
-(`metrics`, `escape`, the `readme-*` figures, the animations), the 1D cooling
+(`metrics`, `escape`, `prior`, the `readme-*` figures, the animations), the 1D cooling
 column (`cooling-runs`, `cooling-anim`, see [Cooling over hours](#cooling-over-hours-1d-column))
 and `make test` run on the host with [uv](https://docs.astral.sh/uv/);
 rendering the animations also needs `ffmpeg`.
@@ -51,9 +51,12 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `readme-tank-thin` | The same for the seven viscosities of the wedge to `docs/media/*-tank-thin.svg` |
 | `escape`        | Boundary distance d_min(t_r) of a runner against the fronts of `ESCAPE_DIRS` (#16; host: uv) |
 | `readme-escape` | `escape` of the seven wedges to `docs/escape/summary.json` and `docs/media/escape-*.svg` |
+| `prior`         | Front speeds and radii of `PRIOR_DIRS` against the 35 mph and the prior work (host: uv) |
+| `readme-prior`  | `prior` of the seven wedges and the central slice to `docs/prior/summary.json` and `docs/media/{front-speed-tank,radius-prior-work}.svg` |
 | `cooling-runs`  | Run the 1D cooling column (#9); summary to `docs/cooling/summary.json`, figures to `docs/media/cooling-*.svg` (host: uv) |
 | `cooling-anim`  | Heat maps of the cooling column over 12 h (#12): frames, mp4 and GIF into `COOLING_ANIM_DIR` (host: uv + ffmpeg) |
 | `readme-cooling-gif` | `cooling-anim` + copy the GIF to `docs/media/cooling-heatmap.gif` |
+| `readme-viscosity` | Plot the viscosity sources against the seven variants of the runs to `docs/media/viscosity-sources.svg` (host: uv) |
 | `run-rest`      | A flat molasses layer at rest on granite in `REST_DIR`, first cell `REST_DY1` (see [the rest layer](#heat-exchange-with-the-ground-a-layer-at-rest)) |
 | `rest-study`    | `run-rest` for the first cells `REST_DY1S` (0.5, 1, 2 and 50 mm) in `case-rest-dy*` |
 | `rest-check`    | Compare the rest layers `REST_DIRS` with erfc and the 1D column on the same cells (host: uv) |
@@ -122,9 +125,9 @@ services:
 │   ├── solver.mk            # build-solver
 │   ├── case.mk              # mesh, init, run-step1..5
 │   ├── post.mk              # run-anim, anim, readme-gif, metrics, readme-fronts, readme-step5
-│   ├── cooling.mk           # cooling-runs, cooling-anim, readme-cooling-gif
+│   ├── cooling.mk           # cooling-runs, cooling-anim, readme-cooling-gif, readme-viscosity
 │   ├── verify.mk            # run-rest, rest-study, rest-check, readme-rest
-│   └── tank.mk              # run-tank, readme-tank(-thin), escape, readme-escape
+│   └── tank.mk              # run-tank, readme-tank(-thin), escape, readme-escape, prior, readme-prior
 ├── docker/
 │   ├── Dockerfile           # opencfd/openfoam-dev:2312 + project overrides
 │   ├── docker-compose.yml   # mounts the project root at /work
@@ -144,6 +147,7 @@ services:
 │   ├── animate.py           # CLI: frames -> mp4 + GIF
 │   ├── metrics.py           # CLI: front, volume, bounds of reference runs; front and depth plots
 │   ├── escape.py            # boundary distance d_min(t_r) of a runner against the front (#16)
+│   ├── prior_work.py        # CLI: front speeds against the 35 mph, radii against Sharp et al. and Ward
 │   ├── rest_layer.py        # CLI: rest layer against the 1D column on the same cells and erfc
 │   └── rest_layer_plot.py   # its figure
 ├── cooling/                 # 1D column: cooling of a liquid layer on the ground over hours (#9)
@@ -155,11 +159,13 @@ services:
 │   ├── weather.py           # air, humidity and sun of 15 January 1919 and 15 July
 │   ├── scenario.py          # CLI: the runs, viscosity measures, summary JSON
 │   ├── figures.py           # SVG figures of the runs
+│   ├── viscosity_sources.py # CLI: figure of the viscosity sources against the variants of the runs
 │   ├── fields.py            # every cell of one run and the heat into the molasses, for the heat maps
 │   └── animate.py           # CLI: heat maps of both days -> mp4 + GIF
 ├── docs/media/              # README animations and figures
 ├── docs/cooling/            # summary.json of the cooling-column runs
 ├── docs/escape/             # summary.json of the escape distances (#16)
+├── docs/prior/              # summary.json of the front speeds and radii against the prior work
 ├── docs/verification/       # rest-layer.json, the comparison of the rest layer
 ├── verification/rest-layer/ # flat layer at rest: 0.orig/, blockMeshDict, setFieldsDict
 ├── tank/                    # real tank: setFieldsDict; wedge/ with its blockMeshDict and 0.orig/
@@ -332,6 +338,14 @@ derivations, the ranges and what was not verified; the sources are listed
   from 10 to 0 °C reported by Sharp et al. (2016).
 - rho, Cp and kappa come from sugar-industry correlations at 80 % solids and
   10 °C; sigma (0.075 N/m) has no effect at this mesh.
+
+![Viscosity against temperature on a log scale: the three rheometer runs of Sharp et al. fall from 139 Pa s at −15 °C to 3.7 Pa s at 10 °C; the Broadfoot & Steindl curves for 76, 78 and 80 % dry substance pass through 20, 54 and 173 Pa s at 10 °C; the seven variants of the runs lie at 10 °C between 3.7 and 200 Pa s](docs/media/viscosity-sources.svg)
+
+*The sources of mu0 against temperature (left) and the seven variants the
+runs start from, all at 10 °C (right). The measurements of Sharp et al. are
+at 1.5 s⁻¹ and read off their slides; Broadfoot & Steindl is extrapolated
+below factory temperatures. `make readme-viscosity`
+(`cooling/viscosity_sources.py`).*
 
 Run the three variants in separate case directories:
 
@@ -846,6 +860,102 @@ Limits of these numbers:
   the air under the molasses biases its front (see
   [Known limitations](#known-limitations)).
 
+### The real tank: front speed and prior work
+
+The accounts of 1919 give the wave a speed of 35 mph (15.6 m/s). It is a
+historical estimate, not a measured speed. Sharp, Kennedy & Rubinstein
+(2016) showed on the slides of their talk that a gravity current can reach
+it without an explosion: 15.5 and 17.0 m/s from Huppert & Simpson (1980) and
+von Kármán (1940), both for the start, when the current is as deep as the
+tank. The wiki page
+[Prior work on the flood](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/wiki/Prior-work-on-the-flood)
+collects these and the other sources. `post/prior_work.py` measures the speed
+of the fronts of the tank runs and sets their radius beside the values read
+off the slides of Sharp et al. and the video of Ward (2017):
+
+```bash
+make readme-prior   # docs/prior/summary.json, docs/media/{front-speed-tank,radius-prior-work}.svg
+make prior PRIOR_DIRS="case-..." PRIOR_ARGS="--json out.json"   # other runs
+```
+
+The speed is that of the farthest front so far, averaged over each interval
+between the written times (0.5 s), at h ≥ 0.25 m and h ≥ 0.1 m. One cell per
+interval is 1.02 m/s, so the speeds come in steps of that size. The fronts of
+the thin runs go back once the layer thins below their depth (see
+[thinner molasses](#the-real-tank-thinner-molasses)); the farthest front so
+far does not, so it gives no negative speeds, and the peaks are those of the
+fronts themselves.
+
+![Front speed against time over the first 12 s at depths of 0.25 m (top) and 0.1 m (bottom): the wedges peak at 14–17 m/s between 1.5 and 3.5 s and slow down after that; the slice reaches 20–21 m/s and stays above the 35 mph line at 15.6 m/s from 1 to 6 s, below Ritter's 24.2 m/s](docs/media/front-speed-tank.svg)
+
+*Front speed of the tank runs over the first 12 s, wedges from 3.7 Pa s
+(lightest) to 200 Pa s (darkest) and the central slice (dashed), against the
+35 mph (solid line), the estimates of Sharp et al. for the start (band) and
+Ritter's planar speed 2√(gH) of the slice (dashed line).*
+
+| Run | mu0 [Pa s] | Peak at h ≥ 0.25 m [m/s] (interval) | At least 15.6 m/s, h ≥ 0.25 m | Peak at h ≥ 0.1 m [m/s] (interval) | At least 15.6 m/s, h ≥ 0.1 m |
+|---|---|---|---|---|---|
+| Wedge `jan-sharp-exp2` | 3.7 | 16.3 (2.5–3 s) | 2.5–3 s | 17.3 (2–2.5 s) | 2–3.5 s |
+| Wedge `jan-sharp-est` | 6 | 16.3 (2.5–3 s) | 2.5–3 s | 17.3 (2–2.5 s) | 2–3.5 s |
+| Wedge `jul-andrade` | 6.7 | 16.3 (2.5–3 s) | 2.5–3 s | 17.3 (2–2.5 s) | 2–3.5 s |
+| Wedge `jul-bs78` | 8.0 | 16.3 (2.5–3 s) | 2.5–3 s | 17.3 (2.5–3 s) | 2–3.5 s |
+| Wedge `low` | 20 | 15.2 (1.5–2 s) | – | 16.3 (2–2.5 s) | 2–3 s |
+| Wedge `central` | 55 | 15.2 (1.5–2 s) | – | 15.2 (1.5–2 s) | – |
+| Wedge `high` | 200 | 14.2 (2–2.5 s) | – | 14.2 (1.5–2 s) | – |
+| Slice `central` | 55 | 20.3 (2.5–3 s) | 1–6 s | 21.3 (2.5–3 s) | 1–6 s |
+
+The values come from `docs/prior/summary.json`. Where several intervals
+share the peak, the table gives the first.
+
+**35 mph is a peak of the first seconds.** The peaks of the wedges,
+14.2–17.3 m/s, are of the size of the estimates of Sharp et al. for the
+start. The front reaches 15.6 m/s only at 20 Pa s and below, and only for
+0.5–1.5 s between 2 and 3.5 s, when the front at 0.1 m is 36–62 m from the
+axis, 23–49 m from the tank wall. Just after that, at t* = 3.5–4.5 s, the
+front at 0.25 m comes closest to the runners of
+[the escape distance](#the-real-tank-escape-distance-16) (t_r = 1.5 s, 50 m
+in 7.4 s). The slice, which does
+not thin by spreading sideways, stays above 15.6 m/s from 1 to 6 s and peaks
+at 20.3 and 21.3 m/s, below Ritter's frictionless 24.2 m/s. Neither has the
+streets and buildings of 1919: on open ground the flow spreads like the
+wedge, down a street of constant width more like the slice.
+
+**Mesh check.** With Δx halved (the 60 s runs of the mesh checks above; one
+cell per interval is then 0.51 m/s), the peaks stay within one step of the
+finer mesh: 14.7 and 15.2 m/s at 55 Pa s, 16.3 and 17.3 m/s at 3.7 Pa s
+(h ≥ 0.25 m and 0.1 m). The time above 15.6 m/s is not robust. At 3.7 Pa s
+it grows from 2.5–3 to 2–3 s at 0.25 m and from 2–3.5 to 1.5–4.5 s at
+0.1 m, because 15.6 m/s lies between two steps of the coarse mesh (15.2 and
+16.3 m/s) but just above one of the fine mesh (15.7 m/s). So the time at
+35 mph is known to about a factor of two; the peak is not. At 55 Pa s
+neither mesh reaches 15.6 m/s.
+
+![Radius of the front at a depth of 0.1 m against time on a log scale from 0.5 s to 3 h: the wedges rise to 74–139 m by 30 s and are at 95–127 m at 600 s; Sharp et al.'s inertial radius of 118 m at 35 s and their viscous radii of 77, 141 and 160 m at 35 s, 1 h and 2.8 h; Ward's equivalent radii of 25–80 m lie below every wedge](docs/media/radius-prior-work.svg)
+
+*Radius of the front at h ≥ 0.1 m of the seven wedges against the inertial
+(triangle) and viscous (circles) radii of Sharp et al. and the radius of a
+circle with the flooded area of Ward (squares), all read off by us.*
+
+**Radius against Sharp et al. and Ward.** At 35 s the front at 0.1 m is
+74.9 m (`high`), 91.7 m (`central`), 108.5 m (`low`) and 126.7–137.4 m (the
+thin runs) from the axis. The two models of Sharp et al. give 118 m
+(inertial) and 77 m (viscous, Huppert's current at about 30 Pa s) at that
+time, so the wedges span the gap between them: `high` is close to the
+viscous radius, the thin runs are beyond the inertial one. The flooded areas
+of Ward, as the radius of a circle of the same area, are 25–80 m, behind
+every wedge at every time (at 312 s, 79.8 m against 89.7–127.8 m). These are
+not like for like:
+
+- Ward's flow meets buildings, Copps Hill and the harbour, and its area need
+  not be a circle around the tank. His values are read off a map clip that
+  does not label them, and its last two areas do not agree with the volume
+  (see the wiki page).
+- Sharp et al.'s radii are read off their plots. Like the wedge, their models
+  assume a full circle on flat ground.
+- The front at 0.1 m of the thin runs goes back after 20–25 s (see
+  [thinner molasses](#the-real-tank-thinner-molasses)), so it says nothing
+  about the viscous radii at 1 and 2.8 h. The runs end at 600 s.
+
 ## Animations
 
 ```bash
@@ -1204,6 +1314,16 @@ The records whose values are in this repository:
   94, 489–498, doi:10.1175/BAMS-D-12-00170.1; Bell, J. E., et al. (2013).
   U.S. Climate Reference Network soil moisture and temperature observations.
   *J. Hydrometeorol.*, 14, 977–988, doi:10.1175/JHM-D-12-0146.1.
+
+The prior work of [the front speed and prior work](#the-real-tank-front-speed-and-prior-work)
+(`post/prior_work.py`) and of the figure of the viscosity sources
+(`cooling/viscosity_sources.py`): the speeds, radii, areas and viscosities of
+Sharp, Kennedy & Rubinstein (2016) and Ward (2017) were read off their slides
+and video by us. No image of theirs is copied; the figures are drawn from
+these numbers. The sources are listed on the wiki pages
+[Prior work on the flood](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/wiki/Prior-work-on-the-flood#references)
+and [Molasses properties](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/wiki/Molasses-properties#references),
+and [above](#molasses-property-sources).
 
 The runner of [the escape distance](#the-real-tank-escape-distance-16)
 (`post/escape.py`):

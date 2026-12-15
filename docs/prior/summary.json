@@ -1,0 +1,431 @@
+{
+ "inputs": {
+  "historical_speed": {
+   "mph": 35.0,
+   "m_per_s": 15.6464
+  },
+  "sharp_speeds": [
+   {
+    "estimate": "Huppert & Simpson (1980)",
+    "m_per_s": 15.5
+   },
+   {
+    "estimate": "von K\u00e1rm\u00e1n (1940)",
+    "m_per_s": 17.0
+   }
+  ],
+  "sharp_radii": [
+   {
+    "model": "inertial",
+    "t": 35.0,
+    "radius": 118.0
+   },
+   {
+    "model": "viscous",
+    "t": 35.0,
+    "radius": 77.0
+   },
+   {
+    "model": "viscous",
+    "t": 3600.0,
+    "radius": 141.0
+   },
+   {
+    "model": "viscous",
+    "t": 10080.0,
+    "radius": 160.0
+   }
+  ],
+  "ward": [
+   {
+    "t": 3.0,
+    "area": 2000.0,
+    "equivalent_radius": 25.2313252202016
+   },
+   {
+    "t": 6.0,
+    "area": 4000.0,
+    "equivalent_radius": 35.682482323055424
+   },
+   {
+    "t": 11.0,
+    "area": 8000.0,
+    "equivalent_radius": 50.4626504404032
+   },
+   {
+    "t": 26.0,
+    "area": 11000.0,
+    "equivalent_radius": 59.172702727031975
+   },
+   {
+    "t": 52.0,
+    "area": 15000.0,
+    "equivalent_radius": 69.0988298942671
+   },
+   {
+    "t": 312.0,
+    "area": 20000.0,
+    "equivalent_radius": 79.78845608028654
+   },
+   {
+    "t": 612.0,
+    "area": 20000.0,
+    "equivalent_radius": 79.78845608028654
+   }
+  ],
+  "speed_depths": [
+   0.25,
+   0.1
+  ],
+  "radius_depth": 0.1
+ },
+ "runs": [
+  {
+   "case": "case-tank-wedge-jan-sharp-exp2-dy50-600s",
+   "variant": "jan-sharp-exp2",
+   "mu0": 3.7,
+   "geometry": "wedge",
+   "x0": 13.716,
+   "speed_step": 1.0159979999999962,
+   "fronts": {
+    "0.25": {
+     "peak": {
+      "speed": 16.25584400000001,
+      "start": 2.5,
+      "end": 3.0
+     },
+     "at_least_historical": [
+      [
+       2.5,
+       3.0
+      ]
+     ]
+    },
+    "0.1": {
+     "peak": {
+      "speed": 17.271772,
+      "start": 2.0,
+      "end": 2.5
+     },
+     "at_least_historical": [
+      [
+       2.0,
+       3.5
+      ]
+     ]
+    }
+   },
+   "radius": {
+    "3": 53.594401,
+    "6": 96.266223,
+    "11": 123.69817,
+    "26": 139.95415,
+    "35": 137.41416,
+    "52": 134.87416,
+    "312": 124.71417,
+    "612": null,
+    "3600": null,
+    "10080": null
+   }
+  },
+  {
+   "case": "case-tank-wedge-jan-sharp-est-dy50-600s",
+   "variant": "jan-sharp-est",
+   "mu0": 6.0,
+   "geometry": "wedge",
+   "x0": 13.716,
+   "speed_step": 1.0159979999999962,
+   "fronts": {
+    "0.25": {
+     "peak": {
+      "speed": 16.25584400000001,
+      "start": 2.5,
+      "end": 3.0
+     },
+     "at_least_historical": [
+      [
+       2.5,
+       3.0
+      ]
+     ]
+    },
+    "0.1": {
+     "peak": {
+      "speed": 17.271772,
+      "start": 2.0,
+      "end": 2.5
+     },
+     "at_least_historical": [
+      [
+       2.0,
+       3.5
+      ]
+     ]
+    }
+   },
+   "radius": {
+    "3": 53.594401,
+    "6": 94.234228,
+    "11": 119.12618,
+    "26": 131.82616,
+    "35": 129.79417,
+    "52": 129.28617,
+    "312": 127.76217,
+    "612": null,
+    "3600": null,
+    "10080": null
+   }
+  },
+  {
+   "case": "case-tank-wedge-jul-andrade-dy50-600s",
+   "variant": "jul-andrade",
+   "mu0": 6.7,
+   "geometry": "wedge",
+   "x0": 13.716,
+   "speed_step": 1.0159979999999962,
+   "fronts": {
+    "0.25": {
+     "peak": {
+      "speed": 16.25584400000001,
+      "start": 2.5,
+      "end": 3.0
+     },
+     "at_least_historical": [
+      [
+       2.5,
+       3.0
+      ]
+     ]
+    },
+    "0.1": {
+     "peak": {
+      "speed": 17.271772,
+      "start": 2.0,
+      "end": 2.5
+     },
+     "at_least_historical": [
+      [
+       2.0,
+       3.5
+      ]
+     ]
+    }
+   },
+   "radius": {
+    "3": 53.086405,
+    "6": 93.726229,
+    "11": 118.11018,
+    "26": 130.30217,
+    "35": 130.30217,
+    "52": 130.30217,
+    "312": 127.25417,
+    "612": null,
+    "3600": null,
+    "10080": null
+   }
+  },
+  {
+   "case": "case-tank-wedge-jul-bs78-dy50-600s",
+   "variant": "jul-bs78",
+   "mu0": 8.0,
+   "geometry": "wedge",
+   "x0": 13.716,
+   "speed_step": 1.0159979999999962,
+   "fronts": {
+    "0.25": {
+     "peak": {
+      "speed": 16.25584400000001,
+      "start": 2.5,
+      "end": 3.0
+     },
+     "at_least_historical": [
+      [
+       2.5,
+       3.0
+      ]
+     ]
+    },
+    "0.1": {
+     "peak": {
+      "speed": 17.271841999999992,
+      "start": 2.5,
+      "end": 3.0
+     },
+     "at_least_historical": [
+      [
+       2.0,
+       3.5
+      ]
+     ]
+    }
+   },
+   "radius": {
+    "3": 53.086405,
+    "6": 92.710232,
+    "11": 114.55419,
+    "26": 126.23817,
+    "35": 126.74617,
+    "52": 127.25417,
+    "312": 127.25417,
+    "612": null,
+    "3600": null,
+    "10080": null
+   }
+  },
+  {
+   "case": "case-tank-wedge-low-dy50-600s",
+   "variant": "low",
+   "mu0": 20.0,
+   "geometry": "wedge",
+   "x0": 13.716,
+   "speed_step": 1.0159979999999962,
+   "fronts": {
+    "0.25": {
+     "peak": {
+      "speed": 15.239664000000005,
+      "start": 1.5,
+      "end": 2.0
+     },
+     "at_least_historical": []
+    },
+    "0.1": {
+     "peak": {
+      "speed": 16.255784000000006,
+      "start": 2.0,
+      "end": 2.5
+     },
+     "at_least_historical": [
+      [
+       2.0,
+       3.0
+      ]
+     ]
+    }
+   },
+   "radius": {
+    "3": 52.578409,
+    "6": 86.10625,
+    "11": 98.806218,
+    "26": 107.4422,
+    "35": 108.4582,
+    "52": 109.9822,
+    "312": 119.12618,
+    "612": null,
+    "3600": null,
+    "10080": null
+   }
+  },
+  {
+   "case": "case-tank-wedge-central-dy50-600s",
+   "variant": "central",
+   "mu0": 55.0,
+   "geometry": "wedge",
+   "x0": 13.716,
+   "speed_step": 1.0159979999999962,
+   "fronts": {
+    "0.25": {
+     "peak": {
+      "speed": 15.239664000000005,
+      "start": 1.5,
+      "end": 2.0
+     },
+     "at_least_historical": []
+    },
+    "0.1": {
+     "peak": {
+      "speed": 15.239674,
+      "start": 1.5,
+      "end": 2.0
+     },
+     "at_least_historical": []
+    }
+   },
+   "radius": {
+    "3": 51.054421,
+    "6": 75.438285,
+    "11": 84.074256,
+    "26": 90.170238,
+    "35": 91.694235,
+    "52": 93.726229,
+    "312": 105.4102,
+    "612": null,
+    "3600": null,
+    "10080": null
+   }
+  },
+  {
+   "case": "case-tank-wedge-high-dy50-600s",
+   "variant": "high",
+   "mu0": 200.0,
+   "geometry": "wedge",
+   "x0": 13.716,
+   "speed_step": 1.0159979999999962,
+   "fronts": {
+    "0.25": {
+     "peak": {
+      "speed": 14.223777999999996,
+      "start": 2.0,
+      "end": 2.5
+     },
+     "at_least_historical": []
+    },
+    "0.1": {
+     "peak": {
+      "speed": 14.223681999999997,
+      "start": 1.5,
+      "end": 2.0
+     },
+     "at_least_historical": []
+    }
+   },
+   "radius": {
+    "3": 48.006448,
+    "6": 60.706354,
+    "11": 68.834312,
+    "26": 73.406293,
+    "35": 74.930287,
+    "52": 76.962279,
+    "312": 89.66224,
+    "612": null,
+    "3600": null,
+    "10080": null
+   }
+  },
+  {
+   "case": "case-tank-slice-central-dy50-600s",
+   "variant": "central",
+   "mu0": 55.0,
+   "geometry": "slice",
+   "x0": 13.716,
+   "speed_step": 1.0159999999999982,
+   "fronts": {
+    "0.25": {
+     "peak": {
+      "speed": 20.320000000000007,
+      "start": 2.5,
+      "end": 3.0
+     },
+     "at_least_historical": [
+      [
+       1.0,
+       6.0
+      ]
+     ]
+    },
+    "0.1": {
+     "peak": {
+      "speed": 21.336,
+      "start": 2.5,
+      "end": 3.0
+     },
+     "at_least_historical": [
+      [
+       1.0,
+       6.0
+      ]
+     ]
+    }
+   }
+  }
+ ]
+}
