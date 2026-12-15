@@ -82,25 +82,45 @@ def _ffmpeg(cmd: list[str]) -> None:
     subprocess.run(cmd, check=True)
 
 
-def encode_mp4(ffmpeg: str, frames_dir: Path, fps: float, hold: float, out: Path) -> None:
-    """Encode the frames as H.264 mp4 (yuv420p, playable in browsers)."""
+def encode_mp4(ffmpeg: str, frames_dir: Path, fps: float, hold: float, out: Path,
+               pad_colour: str | None = None) -> None:
+    """Encode the frames as H.264 mp4 (yuv420p, playable in browsers).
+
+    Args:
+        pad_colour: If given, pad the frames on the right and at the bottom to
+            even pixel sizes with this colour (``#rrggbb``), as yuv420p needs;
+            otherwise the frames must have even sizes already.
+    """
+    pad = f"pad=ceil(iw/2)*2:ceil(ih/2)*2:color={pad_colour}," if pad_colour else ""
     _ffmpeg([
         ffmpeg, "-y", "-loglevel", "error",
         "-framerate", f"{fps:g}", "-i", str(frames_dir / FRAME_PATTERN),
-        "-vf", f"tpad=stop_mode=clone:stop_duration={hold:g},format=yuv420p",
+        "-vf", f"{pad}tpad=stop_mode=clone:stop_duration={hold:g},format=yuv420p",
         "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-movflags", "+faststart",
         str(out),
     ])
 
 
 def encode_gif(ffmpeg: str, frames_dir: Path, fps: float, gif_fps: float, width: int,
-               hold: float, out: Path) -> None:
-    """Encode the frames as a looping GIF with a palette computed from all frames."""
-    graph = (
-        f"fps={gif_fps:g},scale={width}:-1:flags=lanczos,"
-        f"tpad=stop_mode=clone:stop_duration={hold:g},split[a][b];"
-        "[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a"
-    )
+               hold: float, out: Path, keep_ends: bool = False) -> None:
+    """Encode the frames as a looping GIF with a palette computed from all frames.
+
+    Args:
+        keep_ends: Keep the first and the last frame, and the length of the
+            mp4. By default the frames are decimated to ``gif_fps`` before the
+            last one is held, which can start the GIF at the second frame and
+            drop the last ones (at 50 to 12.5 fps, 0.02 and 9.94 s of 0-10 s).
+            With this, the last frame is held first, and each GIF frame is
+            then the first frame at or after its time (0, 0.08, ... 10 s): the
+            GIF lasts as long as the mp4 (``hold`` included).
+    """
+    if keep_ends:
+        decimate = (f"tpad=stop_mode=clone:stop_duration={hold:g},fps={gif_fps:g}:round=up,"
+                    f"scale={width}:-1:flags=lanczos,")
+    else:
+        decimate = (f"fps={gif_fps:g},scale={width}:-1:flags=lanczos,"
+                    f"tpad=stop_mode=clone:stop_duration={hold:g},")
+    graph = decimate + "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a"
     _ffmpeg([
         ffmpeg, "-y", "-loglevel", "error",
         "-framerate", f"{fps:g}", "-i", str(frames_dir / FRAME_PATTERN),

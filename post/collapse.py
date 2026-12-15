@@ -15,7 +15,8 @@ accounts, with a cursor at the time of the frame.
 The runs must have written the same times up to ``--t-max``; the dense reruns
 of 0-30 s write every 0.02 s. The frames are rendered once at ``--dpi``. One
 mp4 is encoded per ``--speed`` (e.g. 1 and 0.5 for real time and half speed),
-and the GIF for the README from the same frames at the first speed.
+padded to even pixel sizes, and the GIF for the README from the same frames at
+the first speed, from the first frame to the last (0 and ``--t-max``).
 """
 
 from __future__ import annotations
@@ -182,7 +183,7 @@ def _layout(runs: list[Run], s: Settings) -> tuple[float, float, float]:
     plot_w = pp.FIG_WIDTH - pp.MARGIN_LEFT - pp.MARGIN_RIGHT
     strip_h = plot_w * pp.strip_top(runs[0].info) / s.x_max
     body = len(runs) * (pp.STRIP_TITLE + strip_h) + AXIS_LABEL + SPEED_PANEL
-    # 0.01 in steps keep the pixel height even at 200 dpi (yuv420p needs it)
+    # 0.01 in steps keep the pixel height even at 200 dpi; at other dpi the mp4s pad the frames
     return plot_w, strip_h, round(pp.HEADER + body + pp.FOOTER, 2)
 
 
@@ -325,6 +326,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from post.plot import SURFACE
+
     args = parse_args(argv)
     speeds = args.speed or [1.0]
     ffmpeg = shutil.which("ffmpeg")
@@ -364,13 +367,13 @@ def main(argv: list[str] | None = None) -> int:
         fps = speed / interval
         mp4 = out / f"{args.name}-{speed:g}x.mp4"
         print(f"Encoding {mp4} ({fps:g} fps, {speed:g}x real time)", flush=True)
-        encode_mp4(ffmpeg, frames_dir, fps, args.hold, mp4)
+        encode_mp4(ffmpeg, frames_dir, fps, args.hold, mp4, pad_colour=SURFACE)
         outputs.append(mp4)
     fps = speeds[0] / interval
     gif_fps = min(args.gif_fps, fps)
     gif = out / f"{args.name}.gif"
     print(f"Encoding {gif} ({gif_fps:g} fps, {args.gif_width} px wide, {speeds[0]:g}x real time)", flush=True)
-    encode_gif(ffmpeg, frames_dir, fps, gif_fps, args.gif_width, args.hold, gif)
+    encode_gif(ffmpeg, frames_dir, fps, gif_fps, args.gif_width, args.hold, gif, keep_ends=True)
     outputs.append(gif)
 
     for path in outputs:

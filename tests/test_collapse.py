@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import dataclasses
 import io
+import shutil
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +13,7 @@ import pytest
 
 from post import collapse
 from post import plot as pp
+from post.animate import FRAME_PATTERN, encode_gif, encode_mp4
 from post.collapse import FRONT_DEPTH, Settings, clip_times, draw_frame, read_runs, window_speeds
 from post.escape import read_fronts
 from post.frames import load_case
@@ -154,12 +157,12 @@ def test_main_renders_every_frame_and_encodes_each_speed(tmp_path: Path, monkeyp
                                                           capsys: pytest.CaptureFixture) -> None:
     calls: list = []
 
-    def mp4(ffmpeg, frames_dir, fps, hold, out):
-        calls.append(("mp4", out.name, fps))
+    def mp4(ffmpeg, frames_dir, fps, hold, out, **kwargs):
+        calls.append(("mp4", out.name, fps, kwargs))
         out.write_bytes(b"x")
 
-    def gif(ffmpeg, frames_dir, fps, gif_fps, width, hold, out):
-        calls.append(("gif", out.name, fps, gif_fps))
+    def gif(ffmpeg, frames_dir, fps, gif_fps, width, hold, out, **kwargs):
+        calls.append(("gif", out.name, fps, gif_fps, kwargs))
         out.write_bytes(b"x")
 
     monkeypatch.setattr(collapse.shutil, "which", lambda name: "/usr/bin/ffmpeg")
@@ -170,8 +173,10 @@ def test_main_renders_every_frame_and_encodes_each_speed(tmp_path: Path, monkeyp
     assert collapse.main([*cases, "--out", str(out), "--t-max", "1", "--speed", "1", "--speed", "0.5",
                           "--dpi", "40", "--jobs", "2"]) == 0
     assert sorted(p.name for p in (out / "frames").iterdir()) == [f"frame_{k:05d}.png" for k in range(5)]
-    assert calls == [("mp4", "collapse-1x.mp4", 4.0), ("mp4", "collapse-0.5x.mp4", 2.0),
-                     ("gif", "collapse.gif", 4.0, 4.0)]
+    # The mp4s padded to even sizes, the GIF from the first frame to the last
+    pad = {"pad_colour": pp.SURFACE}
+    assert calls == [("mp4", "collapse-1x.mp4", 4.0, pad), ("mp4", "collapse-0.5x.mp4", 2.0, pad),
+                     ("gif", "collapse.gif", 4.0, 4.0, {"keep_ends": True})]
     assert "Rendering 5 frames (0-1 s, 2 runs)" in capsys.readouterr().out
 
 
@@ -188,3 +193,42 @@ def test_main_refuses_runs_with_other_times(tmp_path: Path, monkeypatch: pytest.
 def test_parse_args_refuses_values_that_are_not_positive(option: str, value: str) -> None:
     with pytest.raises(SystemExit):
         collapse.parse_args(["case", option, value])
+
+
+
+def _numbered_frames(path: Path, n: int, size: tuple[int, int]) -> Path:
+    """Frames of one grey level each, 0, 20, 40, ..., to tell them apart in an encoding."""
+    from PIL import Image
+
+    path.mkdir()
+    for k in range(n):
+        Image.new("RGB", size, (20 * k,) * 3).save(path / (FRAME_PATTERN % k))
+    return path
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_gif_keeps_the_first_and_the_last_frame_and_the_length(tmp_path: Path) -> None:
+    """13 frames at 8 fps (0-1.5 s) to a GIF of 2 fps, the last held 0.75 s: frames 0, 4, 8, 12, 12.
+
+    As the clip, 50 to 12.5 fps: decimated first, the GIF would start at frame 1; held after decimating, it would
+    last one GIF frame longer than the 2.375 s of the mp4.
+    """
+    from PIL import Image
+
+    frames = _numbered_frames(tmp_path / "frames", 13, (32, 16))
+    encode_gif(shutil.which("ffmpeg"), frames, 8.0, 2.0, 32, 0.75, tmp_path / "out.gif", keep_ends=True)
+    with Image.open(tmp_path / "out.gif") as gif:
+        greys = []
+        for i in range(gif.n_frames):
+            gif.seek(i)
+            greys.append(round(np.asarray(gif.convert("L"), dtype=float).mean() / 20.0))
+    assert greys == [0, 4, 8, 12, 12]
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None, reason="needs ffmpeg")
+def test_mp4_pads_odd_frames_to_even_sizes(tmp_path: Path) -> None:
+    frames = _numbered_frames(tmp_path / "frames", 3, (33, 17))
+    encode_mp4(shutil.which("ffmpeg"), frames, 4.0, 0.0, tmp_path / "out.mp4", pad_colour=pp.SURFACE)
+    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                            "-of", "csv=p=0", str(tmp_path / "out.mp4")], check=True, capture_output=True, text=True)
+    assert probe.stdout.strip() == "34,18"
