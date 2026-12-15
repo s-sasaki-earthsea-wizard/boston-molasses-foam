@@ -723,10 +723,10 @@ two January values, 3.7 and 6 Pa s, at most 8.6 m.
 **Volume.** The volume is held to 0.002 % up to 10 s in the four runs. Then a
 dilute layer of molasses (alpha of the order of 10⁻³) runs ahead along the
 bottom and leaves through the outlet at 200 m, faster the thinner the
-molasses: 0.99 % of the volume is gone by 600 s at 3.7 Pa s. Almost all of it leaves there: summed
-over the liquid fluxes written every 0.5 s, the outflow matches the volume
-lost, and the top, 20 m above the ground, takes at most 0.7 % of it. The thin
-variants cool by at most 0.008 K. The film and bed checks of the table above
+molasses: 0.99 % of the volume is gone by 600 s at 3.7 Pa s. Almost all of
+it leaves there: summed over the liquid fluxes written every 0.5 s, the
+outflow matches the volume lost, and the top, 20 m above the ground, takes at
+most 0.7 % of it. The thin variants cool by at most 0.008 K. The film and bed checks of the table above
 need a body 0.25 m deep and give nothing for them.
 
 **Mesh check.** `jan-sharp-exp2` for 60 s with Δx halved:
