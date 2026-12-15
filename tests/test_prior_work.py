@@ -86,6 +86,12 @@ def test_peak_speed_takes_rounding_noise_as_a_tie() -> None:
     assert peak_speed(t_a, t_b, np.array([NAN, 17.0, 17.5, 3.0]))["start"] == 2.0
 
 
+def test_summary_uses_35_mph_not_its_rounded_value() -> None:
+    """15.62 m/s is above the 15.6 printed but below 15.6464 m/s; 15.70 m/s is above both."""
+    s = summarise(_run([0, 1, 2], [0.0, 15.62, 31.32], [0.0, 15.62, 31.32]))
+    for depth in ("0.25", "0.1"):
+        assert s["fronts"][depth]["at_least_historical"] == [[1.0, 2.0]]
+
 
 def test_spans_merge_adjacent_intervals_and_include_the_threshold() -> None:
     t_a, t_b = np.arange(6.0), np.arange(1.0, 7.0)
@@ -136,6 +142,11 @@ def test_summary_measures_the_farthest_front_so_far() -> None:
     assert s["radius"]["3"] == 26.0
     assert s["radius"]["35"] is None
 
+
+def test_radius_is_the_front_itself_not_the_farthest_so_far() -> None:
+    """The radius is where the front is at that time, also after it went back."""
+    s = summarise(_run([0, 1, 2, 3], [1.0, 10.0, 30.0, 22.0], [1.0, 10.0, 30.0, 22.0]))
+    assert s["radius"]["3"] == 22.0
 
 
 def test_summary_of_a_slice_has_no_radius() -> None:
@@ -193,6 +204,12 @@ def test_main_writes_json_and_figures_reproducibly(tmp_path: Path, capsys: pytes
     assert prior_work.main(args) == 0
     printed = capsys.readouterr().out
     assert "| Run |" in printed and "Front at h ≥ 0.1 m of the wedges" in printed
+    # Rows of the printed tables, worked out from LAYERS: the fronts at 0.25 and 0.1 m move from 9.75 to
+    # 17.75 and 19.75 m in the first second, and the front at 0.1 m is at 38.75 m at 3 s. Both cases share
+    # the variant and have no geometry record, so the case names the rows of the first table.
+    assert "| wedge | 55 | 0.50 | 8.0 (0–1 s) | – | 10.0 (0–1 s) | – |" in printed
+    assert "| slice | 55 | 0.50 | 8.0 (0–1 s) | – | 10.0 (0–1 s) | – |" in printed
+    assert "| central | 38.8 |" in printed
     data = json.loads((out / "s.json").read_text())
     assert [("radius" in r) for r in data["runs"]] == [True, False]
     first = {name: (out / name).read_bytes() for name in ("s.json", "speed.svg", "radius.svg")}
@@ -237,6 +254,21 @@ def _run_lines(ax) -> list:
     return [line for line in ax.get_lines() if not line.get_label().startswith("_")]
 
 
+def test_plot_speed_draws_the_farthest_front_so_far_in_the_colours_of_the_viscosity(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """The steps hold each interval's speed, the last one repeated; the slice is dashed."""
+    saved: list = []
+    monkeypatch.setattr(metrics, "_save", lambda fig, runs, out: saved.append(fig))
+    runs = [_run([0, 1, 2, 3], [10.0, 25.0, 5.0, 30.0], [10.0, 30.0, 15.0, 36.0], mu0=20.0),
+            _run([0, 1, 2, 3], [10.0, 30.0, 40.0, 45.0], [10.0, 31.0, 42.0, 48.0], axisymmetric=False)]
+    prior_work.plot_speed(runs, Path("speed.svg"))
+    (fig,) = saved
+    for ax, expected in zip(fig.axes, ([15.0, 0.0, 5.0, 5.0], [20.0, 0.0, 6.0, 6.0])):
+        lines = _run_lines(ax)
+        np.testing.assert_allclose(lines[0].get_ydata(), expected)
+        assert [line.get_color() for line in lines] == metrics.ramp_colours(2)
+        assert lines[0].get_linestyle() == "-" and lines[1].get_linestyle() != "-"
+
 
 def test_runs_that_share_a_variant_are_told_apart(monkeypatch: pytest.MonkeyPatch,
                                                   capsys: pytest.CaptureFixture) -> None:
@@ -264,6 +296,17 @@ def test_runs_that_share_a_variant_are_told_apart(monkeypatch: pytest.MonkeyPatc
     assert "| slice central |" in printed
     assert "| central-600s |" in printed and "| central-dx025 |" in printed
 
+
+def test_plot_radius_draws_the_prior_work_markers(monkeypatch: pytest.MonkeyPatch) -> None:
+    saved: list = []
+    monkeypatch.setattr(metrics, "_save", lambda fig, runs, out: saved.append(fig))
+    prior_work.plot_radius([_run([0, 1, 10], [10.0, 20.0, 50.0], [10.0, 25.0, 60.0])], Path("r.svg"))
+    (ax,) = saved[0].axes
+    by_marker = {line.get_marker(): (line.get_xdata(), line.get_ydata()) for line in ax.get_lines()}
+    np.testing.assert_allclose(by_marker["^"], [[35.0], [118.0]])
+    np.testing.assert_allclose(by_marker["o"], [[35.0, 3600.0, 10080.0], [77.0, 141.0, 160.0]])
+    np.testing.assert_allclose(by_marker["s"][0], [t for t, _ in prior_work.WARD_AREAS])
+    np.testing.assert_allclose(by_marker["s"][1], [equivalent_radius(a) for _, a in prior_work.WARD_AREAS])
 
 
 def test_read_run_loads_the_case_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

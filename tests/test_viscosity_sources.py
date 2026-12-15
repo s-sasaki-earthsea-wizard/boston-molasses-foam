@@ -32,6 +32,12 @@ def test_shah_samples_give_the_range_of_the_wiki() -> None:
     np.testing.assert_allclose(vs.shah_viscosities(1.0), [k for _, k in vs.SHAH_SAMPLES])
 
 
+def test_shah_samples_are_those_of_table_3_6_in_order() -> None:
+    """Samples 20161108pm, 20161109am, 20161109pm and 20161110 (n, K), as on the wiki page."""
+    table = ((0.83, 9.82), (0.77, 17.90), (0.80, 12.97), (0.78, 29.56))
+    np.testing.assert_allclose(vs.shah_viscosities(), [k * 10.0 ** (n - 1.0) for n, k in table])
+
+
 def test_sharp_exp2_at_the_run_temperature_is_the_thinnest_variant() -> None:
     assert vs.RUN_C == 10.0
     assert dict(vs.SHARP_RUNS["Exp 2"])[vs.RUN_C] == MOLASSES_MU0_THIN["jan-sharp-exp2"]
