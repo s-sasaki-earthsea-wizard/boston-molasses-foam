@@ -1060,9 +1060,11 @@ intervals above 15.6 m/s at 0.1 m (none at 55 Pa s, 2–3.5 s at 3.7 Pa s).
 `post/collapse.py` (`python -m post.collapse --help`) renders the frames once
 at 1920 × 1142 px; `collapse-1x.mp4` plays them in real time (50 fps) and
 `collapse-0.5x.mp4` at half speed (25 fps), both H.264 for the talk; the GIF
-is the same frames at 960 px and 12.5 fps, in real time (1.0 MB). Rendering
-twice gave the same bytes for the 501 frames, both mp4 files and the GIF
-(matplotlib and ffmpeg 6.1.1 of this host; other versions may differ).
+is every fourth frame at 960 px and 12.5 fps, in real time, from the frame at
+0 s to the one at 10 s, which it holds for 1.5 s as the mp4s do (144 frames,
+11.52 s, 1.0 MB). Rendering twice gave the same bytes for the 501 frames, both
+mp4 files and the GIF (matplotlib and ffmpeg 6.1.1 of this host; other
+versions may differ).
 
 ## Cooling over hours: 1D column
 
