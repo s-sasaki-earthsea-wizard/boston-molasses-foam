@@ -317,7 +317,7 @@ derivations, the ranges and what was not verified; the sources are listed
 
   | `MOLASSES_MU`    | mu0 [Pa s] | Source |
   |------------------|------------|--------|
-  | `jan-sharp-exp2` | 3.7        | Measured at 10 °C and 1.5 s⁻¹ (Sharp et al. 2016, experiment 2, read from the plot of their slides) |
+  | `jan-sharp-exp2` | 3.7        | Measured at 10 °C and 1.5 s⁻¹ (Sharp et al. 2016, experiment 2, read from the plot of their slides); 3.2 Pa s at 10 s⁻¹ with their n ≈ 0.93, kept as read |
   | `jan-sharp-est`  | 6          | Lower end of Sharp et al.'s estimate at the collapse, 6–30 Pa s |
   | `jul-bs78`       | 8.0        | Broadfoot & Steindl as for `central` (78 % dry substance), at 31.4 °C, the July start of the [column](#cooling-over-hours-1d-column); inside Shah's (2017) 6.6–17.8 Pa s at 30 °C |
   | `jul-andrade`    | 6.7        | `central` carried from 10 to 31.4 °C by mu(T) with B = 8.5e3 K, as in the column; an extrapolation of a B fitted at 0–10 °C (B = 7e3–1.2e4 K would give 9.7–2.8 Pa s) |
@@ -691,18 +691,20 @@ table repeats `low` (the others are in the table above):
 | Wedge | `jan-sharp-exp2` | `jan-sharp-est` | `jul-andrade` | `jul-bs78` | `low` |
 |---|---|---|---|---|---|
 | mu0 [Pa s] | 3.7 | 6 | 6.7 | 8.0 | 20 |
-| Farthest front at h = 0.25 m [m] (at [s]) | 70.4 (4.5) | 71.9 (7.0) | 72.4 (7.0) | 73.9 (7.0) | 98.3 (12.5) |
+| Farthest front at h = 0.25 m [m] (first at [s]) | 70.4 (4.5) | 71.9 (7.0) | 72.4 (7.0) | 73.9 (7.0) | 98.3 (12.5) |
 | Last written time with a column 0.25 m deep [s] | 9.5 | 10.0 | 10.0 | 10.5 | 355.0 |
 | Front at h = 0.1 m, t = 30 / 120 / 600 s [m] | 139 / 131 / 117 | 130 / 131 / 124 | 130 / 127 / 125 | 126 / 127 / 127 | 108 / 114 / 123 |
-| Farthest front at h = 0.1 m [m] (at [s]) | 140.5 (20.5) | 132.3 (20.5) | 130.3 (25.0) | 127.8 (138.5) | 123.2 (593.5) |
+| Farthest front at h = 0.1 m [m] (first at [s]) | 140.5 (20.5) | 132.3 (20.5) | 130.3 (25.0) | 127.8 (138.5) | 123.2 (593.5) |
 | Depth on the axis at 600 s, Huppert [m] | 0.13, 0.17 | 0.16, 0.20 | 0.16, 0.20 | 0.17, 0.21 | 0.23, 0.27 |
 | Volume lost by 600 s, 1 − V/V₀ | 0.99 % | 0.36 % | 0.28 % | 0.19 % | 0.069 % |
 | Outlet column first holds alpha > 10⁻³ [s] | 17 | 40 | 238 | – | – |
 | Time steps, CPU time | 21,857, 11,649 s | 22,296, 11,809 s | 20,187, 11,038 s | 21,916, 11,705 s | 20,338, 12,948 s |
 
-The values come from `make readme-tank-thin` (`post/metrics.py`); the front
-speed over 3–8 s is left out, because the thin runs' front at 0.25 m stops
-advancing after 4.5–7 s.
+The values come from `make readme-tank-thin` (`post/metrics.py`); the farthest
+fronts and the last time with a column 0.25 m deep are taken from the front
+series that `post/metrics.py --json` writes (`front_x`, `front_x_thin`). The
+front speed over 3–8 s is left out, because the thin runs' front at 0.25 m
+stops advancing after 4.5–7 s.
 
 **The fronts stop measuring the reach.** The thin molasses thins below the
 depths of the fronts: by 10–11 s no column of the wedge is 0.25 m deep, and at
@@ -710,17 +712,20 @@ depths of the fronts: by 10–11 s no column of the wedge is 0.25 m deep, and at
 3.7 Pa s from 140.5 m at 20.5 s to 117.1 m at 600 s, while the edge of the
 layer keeps moving out (profiles above). So for the thin variants the front
 at 0.25 m follows the flow only until it is farthest, at 4.5–7 s, and the
-front at 0.1 m until 20–25 s (138.5 s at 8.0 Pa s); neither gives the
-distance reached later. Early on, the thinner the molasses, the farther its front at
-0.1 m: 126–139 m at 30 s against 108 m for `low`. The two July values, 6.7
-and 8.0 Pa s, are at most 4.6 m apart in the front at 0.1 m, the two January
-values, 3.7 and 6 Pa s, at most 8.6 m.
+front at 0.1 m at most until it is first farthest, at 20.5–25 s from 3.7 to
+6.7 Pa s. At 8.0 Pa s that front stands at 127.3 m from 43 s on (one column
+farther, 127.8 m, at 138.5 s only) while the edge moves on. Neither gives the
+distance reached later. Early on, the thinner the molasses, the farther its
+front at 0.1 m: 126–139 m at 30 s against 108 m for `low`. The two July
+values, 6.7 and 8.0 Pa s, are at most 4.6 m apart in the front at 0.1 m, the
+two January values, 3.7 and 6 Pa s, at most 8.6 m.
 
 **Volume.** The volume is held to 0.002 % up to 10 s in the four runs. Then a
-dilute layer of molasses (alpha of the order of 10⁻³) runs ahead along the bottom and
-leaves through the outlet at 200 m, faster the thinner the molasses: 0.99 % of
-the volume is gone by 600 s at 3.7 Pa s. Nothing leaves through the top: the
-spray of the collapse rises to about 11 m, below the top at 20 m. The thin
+dilute layer of molasses (alpha of the order of 10⁻³) runs ahead along the
+bottom and leaves through the outlet at 200 m, faster the thinner the
+molasses: 0.99 % of the volume is gone by 600 s at 3.7 Pa s. Almost all of it leaves there: summed
+over the liquid fluxes written every 0.5 s, the outflow matches the volume
+lost, and the top, 20 m above the ground, takes at most 0.7 % of it. The thin
 variants cool by at most 0.008 K. The film and bed checks of the table above
 need a body 0.25 m deep and give nothing for them.
 
@@ -733,8 +738,9 @@ make run-tank MOLASSES_MU=jan-sharp-exp2 TANK_REFINE_X=2 END_TIME=60 \
 
 Halving Δx moves the front at 0.25 m by −0.9 to +2.9 % at the written times
 from 3 to 9.5 s, and the front at 0.1 m by −1.5 to +2.8 % from 3 to 60 s (at
-5 / 20 / 60 s: 84.1 / 140.0 / 135.4 m against 84.5 / 139.6 / 137.0 m). The
-dilute layer reaches the outlet at 24 s instead of 17 s.
+5 / 20 / 60 s: 84.5 / 139.6 / 137.0 m against 84.1 / 140.0 / 135.4 m). The
+first written time at which the outlet column holds alpha > 10⁻³ changes from
+17 s to 24 s.
 
 ## Animations
 
