@@ -12,11 +12,12 @@ the farthest front so far at that depth, the mean over each interval of
 (where the 600 s runs are written every 0.5 s), against the 35 mph of the
 accounts, with a cursor at the time of the frame.
 
-The runs must have written the same times up to ``--t-max``; the dense reruns
-of 0-30 s write every 0.02 s. The frames are rendered once at ``--dpi``. One
-mp4 is encoded per ``--speed`` (e.g. 1 and 0.5 for real time and half speed),
-padded to even pixel sizes, and the GIF for the README from the same frames at
-the first speed, from the first frame to the last (0 and ``--t-max``).
+The runs must have written the same times up to ``--t-max``, every multiple of
+``SPEED_WINDOW`` among them; the dense reruns of 0-30 s write every 0.02 s. The
+frames are rendered once at ``--dpi``. One mp4 is encoded per ``--speed`` (e.g.
+1 and 0.5 for real time and half speed), padded to even pixel sizes, and the
+GIF for the README from the same frames at the first speed, from the first
+frame to the last (0 and ``--t-max``).
 """
 
 from __future__ import annotations
@@ -110,13 +111,14 @@ def window_speeds(times: np.ndarray, front: np.ndarray,
                   window: float = SPEED_WINDOW) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Speed of the farthest front so far over each interval of ``window``.
 
-    The front is taken at the written times that are multiples of ``window``
-    and the running maximum is formed from those, as for runs written every
-    ``window``; a front that went farther between them and came back is not
-    counted.
+    The front is taken at the boundaries of the intervals, the multiples of
+    ``window`` from 0 to the last written time, and the running maximum is
+    formed from those, as for runs written every ``window``; a front that went
+    farther between them and came back is not counted.
 
     Args:
-        times: Written times [s], increasing, with the multiples of ``window``.
+        times: Written times [s], increasing, with every multiple of ``window``
+            from 0 to the last.
         front: Front at ``times`` [m]; NaN where no column is deep enough.
         window: Length of the intervals [s].
 
@@ -124,15 +126,22 @@ def window_speeds(times: np.ndarray, front: np.ndarray,
         Start and end of each interval [s] and the mean speed over it [m/s].
 
     Raises:
-        ValueError: If fewer than two multiples of ``window`` are written.
+        ValueError: If the times end before ``window``, or a boundary is not
+            written (a longer mean would be drawn as a mean over ``window``).
     """
     from post.prior_work import farthest_so_far, interval_speeds
 
     t = np.asarray(times, dtype=float)
-    on_grid = np.abs(t / window - np.round(t / window)) * window < TIME_TOLERANCE
-    if on_grid.sum() < 2:
-        raise ValueError(f"need two written times that are multiples of {window:g} s (got {on_grid.sum()})")
-    return interval_speeds(t[on_grid], farthest_so_far(np.asarray(front, dtype=float)[on_grid]))
+    bounds = window * np.arange(int(np.floor((t[-1] + TIME_TOLERANCE) / window)) + 1)
+    if bounds.size < 2:
+        raise ValueError(f"need written times up to {window:g} s at least (written up to {t[-1]:g} s)")
+    hit = np.abs(t[:, None] - bounds[None, :]) < TIME_TOLERANCE
+    missing = bounds[~hit.any(axis=0)]
+    if missing.size:
+        raise ValueError(f"no written time at {', '.join(f'{b:g}' for b in missing)} s: the front speeds are "
+                         f"means over each {window:g} s and need the front at every multiple of {window:g} s")
+    at = hit.argmax(axis=0)
+    return interval_speeds(t[at], farthest_so_far(np.asarray(front, dtype=float)[at]))
 
 
 def read_runs(paths: list[Path], t_max: float) -> list[Run]:

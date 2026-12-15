@@ -51,9 +51,19 @@ def test_window_speeds_find_the_window_times_in_rounded_times() -> None:
     np.testing.assert_allclose(u, [10.0, 10.0])
 
 
-def test_window_speeds_need_two_window_times() -> None:
-    with pytest.raises(ValueError, match="multiples of 0.5 s"):
-        window_speeds(np.array([0.1, 0.2, 0.5]), np.array([1.0, 2.0, 3.0]))
+def test_window_speeds_need_times_up_to_one_window() -> None:
+    with pytest.raises(ValueError, match="up to 0.5 s at least"):
+        window_speeds(np.array([0.0, 0.2, 0.4]), np.array([1.0, 2.0, 3.0]))
+
+
+def test_window_speeds_need_every_boundary_of_the_windows() -> None:
+    """Written every 0.2 s, 0 and 1 s are on the boundaries but 0.5 s is not: no 1 s mean drawn as a 0.5 s one."""
+    times = np.round(np.arange(0.0, 1.01, 0.2), 10)
+    with pytest.raises(ValueError, match=r"no written time at 0\.5 s"):
+        window_speeds(times, np.linspace(9.75, 19.75, times.size))
+    # The missing boundaries are named, the first one too
+    with pytest.raises(ValueError, match=r"no written time at 0, 1\.5 s"):
+        window_speeds(np.array([0.25, 0.5, 1.0, 1.75]), np.zeros(4))
 
 
 def test_clip_times_cut_at_t_max_and_need_the_same_times(tmp_path: Path) -> None:
@@ -186,6 +196,17 @@ def test_main_refuses_runs_with_other_times(tmp_path: Path, monkeypatch: pytest.
     other = _case(tmp_path / "other", reach={"0.5": 18.0, "1": 26.0})
     assert collapse.main([str(_case(tmp_path / "central")), str(other), "--out", str(tmp_path / "out")]) == 1
     assert "have not written the same times" in capsys.readouterr().err
+
+
+def test_main_refuses_runs_without_every_window_time_before_drawing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                                    capsys: pytest.CaptureFixture) -> None:
+    """Both written every 0.2 s: the same times, but not 0.5 s."""
+    monkeypatch.setattr(collapse.shutil, "which", lambda name: "/usr/bin/ffmpeg")
+    reach = {"0.2": 13.0, "0.4": 16.0, "0.6": 19.0, "0.8": 20.0, "1": 20.0}
+    cases = [str(_case(tmp_path / name, reach=reach)) for name in ("central", "twin")]
+    assert collapse.main([*cases, "--out", str(tmp_path / "out"), "--t-max", "1"]) == 1
+    assert "no written time at 0.5 s" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
 
 
 @pytest.mark.parametrize("option", ["--speed", "--t-max", "--x-max", "--speed-max"])
