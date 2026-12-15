@@ -13,6 +13,10 @@
 #               README with the default first cell
 #   readme-tank-thin  the same for README_THIN_DIRS, the seven 600 s wedges
 #               from 3.7 to 200 Pa s
+#   escape      boundary distance d_min(t_r) of a runner against the fronts
+#               of ESCAPE_DIRS: escape needs d > d_min (#16, post/escape.py)
+#   readme-escape  escape of README_THIN_DIRS to docs/escape/summary.json and
+#               docs/media/escape-{curve,runner}.svg (finished runs only)
 #
 # Example: make run-tank MOLASSES_MU=high TANK_DIR=case-tank-wedge-high-dy50-600s
 #          make run-tank TANK_GEOMETRY=slice
@@ -36,7 +40,12 @@ README_THIN_ARGS := --require-finished --front-at $(README_TANK_T) \
 	--plot docs/media/fronts-tank-thin.svg --front-depth 0.1 \
 	--profiles docs/media/profiles-tank-thin.svg --profile-times $(README_TANK_T)
 
-.PHONY: run-tank readme-tank readme-tank-thin
+ESCAPE_DIRS ?= $(README_THIN_DIRS)
+ESCAPE_ARGS ?=
+README_ESCAPE_ARGS := --require-finished --json docs/escape/summary.json \
+	--curve docs/media/escape-curve.svg --runner docs/media/escape-runner.svg
+
+.PHONY: run-tank readme-tank readme-tank-thin escape readme-escape
 
 run-tank: $(SOLVER_BIN) ## Step 5 with the real tank in TANK_DIR (TANK_GEOMETRY=wedge|slice, MOLASSES_MU)
 	TANK_DY1=$(TANK_DY1) TANK_REFINE_X=$(TANK_REFINE_X) END_TIME=$(END_TIME) WRITE_INTERVAL=$(WRITE_INTERVAL) \
@@ -53,3 +62,11 @@ readme-tank: ## Plot fronts and depth profiles of README_TANK_DIRS to docs/media
 
 readme-tank-thin: ## Plot fronts and depth profiles of README_THIN_DIRS to docs/media/*-tank-thin.svg (finished runs only)
 	$(MAKE) --no-print-directory metrics METRICS_DIRS="$(README_THIN_DIRS)" METRICS_ARGS="$(README_THIN_ARGS)"
+
+escape: ## Boundary distance d_min(t_r) of a runner against the fronts of ESCAPE_DIRS (#16; host: uv)
+	@for d in $(ESCAPE_DIRS); do test -f $$d/0/.stamp || { echo "Error: $$d has no results" >&2; exit 1; }; done
+	$(foreach d,$(ESCAPE_DIRS),$(call need_centres,$(d)))
+	uv run python -m post.escape $(ESCAPE_DIRS) $(ESCAPE_ARGS)
+
+readme-escape: ## d_min of README_THIN_DIRS to docs/escape/summary.json and docs/media/escape-*.svg (finished runs only)
+	$(MAKE) --no-print-directory escape ESCAPE_DIRS="$(README_THIN_DIRS)" ESCAPE_ARGS="$(README_ESCAPE_ARGS)"
