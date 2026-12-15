@@ -1,0 +1,57 @@
+lt-slide-template
+Copyright 2026 Syota Sasaki
+
+The slide styles, scripts and documents of this repository are licensed
+under the Apache License, Version 2.0, or (at your option) any later
+version. See LICENSE.
+
+The parts listed below are third-party works and keep their own terms.
+
+--------------------------------------------------------------------------
+reveal.js (slides-jp/vendor/reveal.js)
+--------------------------------------------------------------------------
+https://github.com/hakimel/reveal.js
+reveal.js 5.2.1: the dist/ and plugin/ directories of its npm release,
+unmodified, copied by scripts/update-reveal.sh.
+Copyright (C) 2011-2024 Hakim El Hattab, http://hakim.se, and reveal.js
+contributors
+Licensed under the MIT License; see slides-jp/vendor/reveal.js/LICENSE.
+
+The plugins bundle two other libraries, whose licenses the same script
+copies from their npm releases:
+
+highlight.js 11.9.0 (in plugin/highlight)
+  https://github.com/highlightjs/highlight.js
+  Copyright (c) 2006, Ivan Sagalaev.
+  Licensed under the BSD 3-Clause License; see
+  slides-jp/vendor/reveal.js/LICENSE-highlight.js.txt.
+marked 4.3.0 (in plugin/markdown and plugin/notes)
+  https://github.com/markedjs/marked
+  Copyright (c) 2018+, MarkedJS
+  Copyright (c) 2011-2018, Christopher Jeffrey
+  Licensed under the MIT License; it also carries the license of the
+  original Markdown (Copyright (c) 2004, John Gruber). See
+  slides-jp/vendor/reveal.js/LICENSE-marked.md.
+
+--------------------------------------------------------------------------
+Fonts (slides-jp/vendor/fonts)
+--------------------------------------------------------------------------
+Shippori Mincho B1
+  Copyright 2021 The Shippori Mincho Project Authors
+  (https://github.com/fontdasu/ShipporiMincho)
+Zen Maru Gothic
+  Copyright 2021 The Zen Maru Gothic Project Authors
+  (https://github.com/googlefonts/zen-marugothic)
+Licensed under the SIL Open Font License, Version 1.1; see
+slides-jp/vendor/fonts/OFL-ShipporiMinchoB1.txt and OFL-ZenMaruGothic.txt.
+The files are subsets holding only the glyphs the slides use, made by
+scripts/subset-fonts.sh from the TTFs in https://github.com/google/fonts.
+
+--------------------------------------------------------------------------
+Images (slides-jp/assets/images/)
+--------------------------------------------------------------------------
+title.png is a plain white placeholder made for this template. The
+other images are samples carried over from earlier talks and are not
+covered by the license above. A talk made from this template replaces
+them with images it has the right to use, and credits them in its own
+NOTICE.
