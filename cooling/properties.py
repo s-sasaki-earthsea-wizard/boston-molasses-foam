@@ -64,6 +64,9 @@ MOLASSES_B = 8.5e3  # [K]
 MOLASSES_B_FIT = (273.15, 283.15)  # [K], B fits the factor 3 between 0 and 10 degC of the APS press release
 MOLASSES_T0 = 283.15  # [K], reference temperature of mu0 and initial temperature
 MOLASSES_MU0 = {"low": 20.0, "central": 55.0, "high": 200.0}  # [Pa s] at T0
+# [Pa s] the four thinner variants of the VOF runs of the real tank (PR #21),
+# also applied at T0 there; their sources are in scripts/set_step.sh
+MOLASSES_MU0_THIN = {"jan-sharp-exp2": 3.7, "jan-sharp-est": 6.0, "jul-andrade": 6.7, "jul-bs78": 8.0}
 
 
 def andrade_viscosity(temperature: np.ndarray | float, mu0: float, b: float, t0: float) -> np.ndarray:
@@ -86,3 +89,38 @@ def andrade_viscosity(temperature: np.ndarray | float, mu0: float, b: float, t0:
     if np.any(temperature <= 0.0):
         raise ValueError("temperature must be positive (in kelvin)")
     return mu0 * np.exp(b * (1.0 / temperature - 1.0 / t0))
+
+
+def broadfoot_steindl_viscosity(
+    dry_substance: np.ndarray | float,
+    purity: float,
+    temperature_c: np.ndarray | float,
+    shear_rate: float,
+    a_r: float = 0.111,
+) -> np.ndarray:
+    """Viscosity of cane molasses after Broadfoot & Steindl (1980) [Pa s].
+
+    As printed by Rackemann (2005, eq. 2.10) and Shah (2017, eqs. 2-54 and
+    2-58); the original paper was not read (wiki page "Molasses properties"):
+
+        mu = A_R P^-1.3 gamma^-0.16 exp(3.7 DS* / (113.5 - DS*)),
+        DS* = DS - 0.19 (T - 50)
+
+    It was fitted for factory conditions, well above 20 degC, so the values
+    at the temperatures of the flood are extrapolations.
+
+    Args:
+        dry_substance: Dry substance DS [%].
+        purity: Purity P [%].
+        temperature_c: Temperature T [degC].
+        shear_rate: Shear rate [1/s].
+        a_r: Coefficient A_R, 0.111 without entrained air.
+
+    Returns:
+        Dynamic viscosity [Pa s], broadcast over ``dry_substance`` and
+        ``temperature_c``.
+    """
+    if purity <= 0.0 or shear_rate <= 0.0:
+        raise ValueError("purity and shear rate must be positive")
+    ds_star = np.asarray(dry_substance, dtype=float) - 0.19 * (np.asarray(temperature_c, dtype=float) - 50.0)
+    return a_r * purity**-1.3 * shear_rate**-0.16 * np.exp(3.7 * ds_star / (113.5 - ds_star))

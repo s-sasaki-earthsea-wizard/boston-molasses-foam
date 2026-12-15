@@ -9,15 +9,23 @@ the slides of Sharp et al. (2016) are checked as numbers only.
 
 from __future__ import annotations
 
-import math
 import os
 import shutil
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from cooling.properties import MOLASSES, MOLASSES_B, MOLASSES_MU0, MOLASSES_T0, andrade_viscosity
+from cooling.properties import (
+    MOLASSES,
+    MOLASSES_B,
+    MOLASSES_MU0,
+    MOLASSES_MU0_THIN,
+    MOLASSES_T0,
+    andrade_viscosity,
+    broadfoot_steindl_viscosity,
+)
 from cooling.weather import DAYS
 from post.foamio import read_entry
 
@@ -47,8 +55,7 @@ def _snapshot(case: Path) -> dict[str, str]:
 
 def _broadfoot_steindl(ds: float, purity: float, temperature_c: float, shear_rate: float) -> float:
     """Broadfoot & Steindl (1980) as printed by Rackemann (2005, eq. 2.10) [Pa s]."""
-    ds_star = ds - 0.19 * (temperature_c - 50.0)
-    return 0.111 * purity**-1.3 * shear_rate**-0.16 * math.exp(3.7 * ds_star / (113.5 - ds_star))
+    return float(broadfoot_steindl_viscosity(ds, purity, temperature_c, shear_rate))
 
 
 @pytest.mark.parametrize("step", [4, 5])
@@ -90,6 +97,26 @@ def test_jul_bs78_is_the_correlation_at_the_july_start() -> None:
     assert round(_broadfoot_steindl(78.0, 40.0, july_c, 10.0), 1) == VARIANTS["jul-bs78"]
     # The same correlation gives central at 10 degC
     assert round(_broadfoot_steindl(78.0, 40.0, 10.0, 10.0)) == pytest.approx(VARIANTS["central"], abs=1)
+
+
+def test_thin_variants_are_those_of_the_properties() -> None:
+    assert MOLASSES_MU0_THIN == {v: VARIANTS[v] for v in THIN}
+
+
+@pytest.mark.parametrize(("ds", "values"), [
+    (76.0, (51.0, 20.0, 8.5)), (78.0, (162.0, 54.0, 21.0)), (80.0, (624.0, 173.0, 57.0)),
+])
+def test_broadfoot_steindl_gives_the_table_of_the_wiki(ds: float, values: tuple) -> None:
+    """The table of the wiki page "Molasses properties": P 40 %, 10 1/s, at 0, 10 and 20 degC."""
+    mu = broadfoot_steindl_viscosity(ds, 40.0, np.array([0.0, 10.0, 20.0]), 10.0)
+    np.testing.assert_allclose(mu, values, rtol=0.02)
+
+
+def test_broadfoot_steindl_refuses_nonpositive_inputs() -> None:
+    with pytest.raises(ValueError):
+        broadfoot_steindl_viscosity(78.0, 0.0, 10.0, 10.0)
+    with pytest.raises(ValueError):
+        broadfoot_steindl_viscosity(78.0, 40.0, 10.0, 0.0)
 
 
 def test_thin_variants_lie_below_low() -> None:
