@@ -232,9 +232,9 @@ def table(summaries: list[dict]) -> str:
     head = ["Run", "mu0 [Pa s]", "step [m/s]"] + [
         f"{what}, h ≥ {d:g} m" for d in SPEED_DEPTHS for what in ("peak [m/s]", f"≥ {HISTORICAL_SPEED:.1f} m/s")]
     rows = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
-    for s in summaries:
-        cells = [f"{s['geometry'] or ''} {s['variant'] or s['case']}".strip(), f"{s['mu0']:g}",
-                 f"{s['speed_step']:.2f}"]
+    names = _names([(s["geometry"], s["variant"], s["case"]) for s in summaries])
+    for s, name in zip(summaries, names):
+        cells = [f"{s['geometry'] or ''} {name}".strip(), f"{s['mu0']:g}", f"{s['speed_step']:.2f}"]
         for d in SPEED_DEPTHS:
             front = s["fronts"][f"{d:g}"]
             cells += [_peak(front["peak"]), _spans(front["at_least_historical"])]
@@ -244,32 +244,57 @@ def table(summaries: list[dict]) -> str:
         times = comparison_times()
         rows += ["", f"Front at h ≥ {RADIUS_DEPTH:g} m of the wedges [m] at the times of the prior work:", "",
                  "| Wedge | " + " | ".join(f"{t:g} s" for t in times) + " |", "|" + "---|" * (len(times) + 1)]
-        for s in wedges:
-            rows.append(f"| {s['variant'] or s['case']} | "
+        wedge_names = _names([(s["geometry"], s["variant"], s["case"]) for s in wedges])
+        for s, name in zip(wedges, wedge_names):
+            rows.append(f"| {name} | "
                         + " | ".join("–" if s["radius"][f"{t:g}"] is None else f"{s['radius'][f'{t:g}']:.1f}"
                                      for t in times) + " |")
     return "\n".join(rows)
 
 
+def _names(runs: list[tuple[str | None, str | None, str]]) -> list[str]:
+    """Name of each run: its variant, or its case where two runs of the same geometry share the variant.
+
+    Each run is given as (geometry, variant, case), so a mesh check next to
+    its run gets its own row and legend entry.
+    """
+    from collections import Counter
+
+    shared = Counter((g, v) for g, v, _ in runs)
+    return [v if v and shared[(g, v)] == 1 else Path(c).name for g, v, c in runs]
+
+
 def _styles(runs: list[Run]) -> list[dict]:
-    """Colour by viscosity, as in ``post.metrics``; a slice is dashed and thinner."""
-    from post.metrics import ramp_colours
+    """Colour by viscosity, as in ``post.metrics``; a slice is dashed and thinner.
+
+    A run of the same geometry and viscosity as an earlier one (a mesh check)
+    gets a dash pattern of ``post.metrics``; a wedge starts after the pattern
+    of the slice, so a mesh check of a wedge is not drawn like a slice.
+    """
+    from collections import Counter
+
+    from post.metrics import _MESH_DASHES, ramp_colours
 
     levels = sorted({r.fronts.mu0 for r in runs})
     ramp = ramp_colours(len(levels))
-    styles = []
+    styles, seen = [], Counter()
     for r in runs:
         style: dict = {"color": ramp[levels.index(r.fronts.mu0)], "lw": 1.5}
         if not r.axisymmetric:
             style.update(ls=(0, (4, 2)), lw=1.3)
+        key = (r.axisymmetric, r.fronts.mu0)
+        if k := seen[key]:
+            style.update(ls=_MESH_DASHES[(k + (not r.axisymmetric)) % len(_MESH_DASHES)], lw=1.3)
+        seen[key] += 1
         styles.append(style)
     return styles
 
 
-def _label(run: Run) -> str:
-    f = run.fronts
-    name = f.variant or Path(f.case).name
-    return f"{f.geometry + ' ' if f.geometry else ''}{name} ({f.mu0:g} Pa s)"
+def _labels(runs: list[Run]) -> list[str]:
+    """Legend label of each run, with the case where ``_names`` falls back to it."""
+    names = _names([(r.fronts.geometry, r.fronts.variant, r.fronts.case) for r in runs])
+    return [f"{r.fronts.geometry + ' ' if r.fronts.geometry else ''}{name} ({r.fronts.mu0:g} Pa s)"
+            for r, name in zip(runs, names)]
 
 
 def plot_speed(runs: list[Run], out: Path) -> None:
@@ -287,7 +312,7 @@ def plot_speed(runs: list[Run], out: Path) -> None:
     mpl.rcParams["svg.hashsalt"] = "boston-molasses-front-speed"
     fig = Figure(figsize=(8.0, 6.4), facecolor=pp.SURFACE)
     axes = fig.subplots(len(SPEED_DEPTHS), 1, sharex=True, sharey=True)
-    styles = _styles(runs)
+    styles, labels = _styles(runs), _labels(runs)
     planar = [r for r in runs if not r.axisymmetric]
     lo, hi = min(v for _, v in SHARP_SPEEDS), max(v for _, v in SHARP_SPEEDS)
     for ax, depth in zip(axes, SPEED_DEPTHS):
@@ -295,12 +320,12 @@ def plot_speed(runs: list[Run], out: Path) -> None:
         ax.axhline(HISTORICAL_SPEED, color=pp.INK, lw=1.0, zorder=1)
         if planar:
             ax.axhline(planar[0].ritter_speed, color=pp.REFERENCE, lw=1.0, ls=pp.DASH, zorder=1)
-        for r, style in zip(runs, styles):
+        for r, style, label in zip(runs, styles, labels):
             t_a, t_b, u = interval_speeds(r.fronts.times, farthest_so_far(r.fronts.fronts[depth]))
             keep = t_a < SPEED_T_MAX
             # Each interval's mean speed holds over the interval
             ax.step(np.r_[t_a[keep], t_b[keep][-1]], np.r_[u[keep], u[keep][-1]], where="post",
-                    label=_label(r), zorder=2, **style)
+                    label=label, zorder=2, **style)
         ax.set(xlim=(0, SPEED_T_MAX), ylim=(0, 26), ylabel=f"front speed, depth ≥ {depth:g} m [m/s]")
         ax.grid(True, color=pp.GRIDLINE, lw=0.6)
         ax.annotate(f"{HISTORICAL_MPH:g} mph = {HISTORICAL_SPEED:.1f} m/s, the historical accounts",
@@ -341,10 +366,10 @@ def plot_radius(runs: list[Run], out: Path) -> None:
     mpl.rcParams["svg.hashsalt"] = "boston-molasses-radius-prior-work"
     fig = Figure(figsize=(8.0, 4.8), facecolor=pp.SURFACE)
     ax = fig.subplots()
-    for r, style in zip(wedges, _styles(wedges)):
+    for r, style, label in zip(wedges, _styles(wedges), _labels(wedges)):
         t = r.fronts.times
         keep = t >= RADIUS_T[0]
-        ax.plot(t[keep], r.fronts.fronts[RADIUS_DEPTH][keep], label=_label(r), **style)
+        ax.plot(t[keep], r.fronts.fronts[RADIUS_DEPTH][keep], label=label, **style)
     end = max(float(r.fronts.times[-1]) for r in wedges)
     ax.axvline(end, color=pp.AXIS, lw=0.8)
     ax.annotate(f"runs end ({end:g} s)", (end, 2), xytext=(-3, 0), textcoords="offset points",
@@ -378,12 +403,12 @@ def plot_radius(runs: list[Run], out: Path) -> None:
 
 
 def read_run(path: Path) -> Run:
-    """Fronts of a case and its cell width and Ritter speed."""
+    """Fronts of a case and its cell width and Ritter speed; the case is loaded once."""
     from post.escape import read_fronts
     from post.frames import load_case
 
-    fronts = read_fronts(path)
     info = load_case(path)
+    fronts = read_fronts(path, info)
     dx = float(np.median(np.diff(np.unique(info.grid.x))))
     return Run(fronts=fronts, dx=dx, ritter_speed=info.front_speed, axisymmetric=info.grid.axisymmetric)
 

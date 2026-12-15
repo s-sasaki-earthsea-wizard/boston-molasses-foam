@@ -45,9 +45,12 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from post.frames import CaseInfo
 
 RUN_DISTANCE = 50.0  # [m] the timed run of the survey
 SPRINT_T50 = {"men": 7.4, "women": 9.1}  # [s] mean 50 m time at age 18 (FY2025 survey, table 1-3)
@@ -188,17 +191,20 @@ class RunFronts:
         return f"{self.variant or Path(self.case).name} ({self.mu0:g} Pa s)"
 
 
-def read_fronts(path: Path) -> RunFronts:
+def read_fronts(path: Path, info: CaseInfo | None = None) -> RunFronts:
     """Fronts at ``post.metrics.FRONT_DEPTH`` and ``FRONT_DEPTH_THIN``.
 
     Only alpha.water is read; the depth and the front are those of
-    ``post.frames.Frame.depth`` and ``post.metrics.front_position``.
+    ``post.frames.Frame.depth`` and ``post.metrics.front_position``. A caller
+    that has loaded the case already passes its ``info``, so the grid and the
+    time directories are read once.
     """
     from post.foamio import field_path, read_entry, read_internal_field, read_text
     from post.frames import LIQUID, load_case
     from post.metrics import FRONT_DEPTH, FRONT_DEPTH_THIN, READ_THREADS
 
-    info = load_case(path)
+    if info is None:
+        info = load_case(path)
     grid = info.grid
     depths = (FRONT_DEPTH, FRONT_DEPTH_THIN)
 

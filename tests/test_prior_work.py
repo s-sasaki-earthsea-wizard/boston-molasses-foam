@@ -30,8 +30,10 @@ from tests.foamcase import column_alpha, write_case
 NAN = float("nan")
 
 
-def _run(times, f25, f10, axisymmetric: bool = True, mu0: float = 55.0) -> Run:
-    fronts = RunFronts(case="cases/run", variant="central", mu0=mu0, geometry=None, x0=13.716,
+def _run(times, f25, f10, axisymmetric: bool = True, mu0: float = 55.0, case: str = "cases/run",
+         variant: str = "central") -> Run:
+    fronts = RunFronts(case=case, variant=variant, mu0=mu0, geometry="wedge" if axisymmetric else "slice",
+                       x0=13.716,
                        times=np.asarray(times, dtype=float),
                        fronts={0.25: np.asarray(f25, dtype=float), 0.1: np.asarray(f10, dtype=float)})
     return Run(fronts=fronts, dx=0.5, ritter_speed=24.2, axisymmetric=axisymmetric)
@@ -84,6 +86,7 @@ def test_peak_speed_takes_rounding_noise_as_a_tie() -> None:
     assert peak_speed(t_a, t_b, np.array([NAN, 17.0, 17.5, 3.0]))["start"] == 2.0
 
 
+
 def test_spans_merge_adjacent_intervals_and_include_the_threshold() -> None:
     t_a, t_b = np.arange(6.0), np.arange(1.0, 7.0)
     u = np.array([1.0, 2.0, 2.0, NAN, 2.5, 1.9])
@@ -132,6 +135,7 @@ def test_summary_measures_the_farthest_front_so_far() -> None:
     assert set(s["radius"]) == {f"{t:g}" for t in comparison_times()}
     assert s["radius"]["3"] == 26.0
     assert s["radius"]["35"] is None
+
 
 
 def test_summary_of_a_slice_has_no_radius() -> None:
@@ -223,7 +227,52 @@ def test_plot_speed_draws_every_run_and_the_references(monkeypatch: pytest.Monke
     for ax in fig.axes:
         # Both runs, and the historical speed and Ritter's speed of the slice as unlabelled lines
         labelled = [line.get_label() for line in ax.get_lines() if not line.get_label().startswith("_")]
-        assert labelled == ["central (55 Pa s)", "central (55 Pa s)"]
+        assert labelled == ["wedge central (55 Pa s)", "slice central (55 Pa s)"]
         levels = {round(float(line.get_ydata()[0]), 4) for line in ax.get_lines()
                   if line.get_label().startswith("_")}
         assert {round(HISTORICAL_SPEED, 4), 24.2} <= levels
+
+
+def _run_lines(ax) -> list:
+    return [line for line in ax.get_lines() if not line.get_label().startswith("_")]
+
+
+
+def test_runs_that_share_a_variant_are_told_apart(monkeypatch: pytest.MonkeyPatch,
+                                                  capsys: pytest.CaptureFixture) -> None:
+    """A mesh check next to its run: the case names it, in its own dash pattern."""
+    saved: list = []
+    monkeypatch.setattr(metrics, "_save", lambda fig, runs, out: saved.append(fig))
+    runs = [_run([0, 1, 2], [10.0, 25.0, 30.0], [10.0, 26.0, 31.0], case="cases/central-600s"),
+            _run([0, 1, 2], [10.0, 24.0, 29.0], [10.0, 25.0, 30.0], case="cases/central-dx025"),
+            _run([0, 1, 2], [10.0, 30.0, 40.0], [10.0, 31.0, 42.0], axisymmetric=False)]
+    prior_work.plot_speed(runs, Path("speed.svg"))
+    prior_work.plot_radius(runs, Path("radius.svg"))
+    speed, radius = saved
+    for ax in (*speed.axes, *radius.axes):
+        lines = _run_lines(ax)
+        labels = [line.get_label() for line in lines]
+        assert labels[:2] == ["wedge central-600s (55 Pa s)", "wedge central-dx025 (55 Pa s)"]
+        assert lines[0].get_linestyle() == "-" and lines[1].get_linestyle() != "-"
+    # The slice keeps its variant, and its dash differs from that of the mesh check
+    speed_lines = _run_lines(speed.axes[0])
+    assert speed_lines[2].get_label() == "slice central (55 Pa s)"
+    styles = prior_work._styles(runs)
+    assert styles[1]["ls"] != styles[2]["ls"]
+    printed = prior_work.table(prior_work.summary(runs)["runs"])
+    assert "| wedge central-600s |" in printed and "| wedge central-dx025 |" in printed
+    assert "| slice central |" in printed
+    assert "| central-600s |" in printed and "| central-dx025 |" in printed
+
+
+
+def test_read_run_loads_the_case_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from post import frames
+
+    case = _case(tmp_path / "wedge", wedge=True)
+    calls: list = []
+    real = frames.load_case
+    monkeypatch.setattr(frames, "load_case", lambda path: calls.append(path) or real(path))
+    run = prior_work.read_run(case)
+    assert calls == [case]
+    assert run.fronts.times.size == len(LAYERS) + 1
