@@ -251,7 +251,8 @@ def draw_frame(runs: list[Run], k: int, s: Settings):
             pp._draw_strip(ax, pp._blend_liquid(frame.alpha, pp.SPEED_CMAP(norm(frame.speed))), frame, r.info)
             ax.set_xlim(0.0, s.x_max)
             ax.axvline(r.info.x_dam, color=pp.INK_MUTED, lw=0.7, ls=pp.DASH, zorder=3)
-            if np.isfinite(r.front[k]):
+            # Unclipped, so the mark is whole at the bottom; only inside the strip, not over the colour bar
+            if np.isfinite(r.front[k]) and r.front[k] <= s.x_max:
                 ax.plot([r.front[k]], [0.0], marker=6, ms=7, color=pp.INK, clip_on=False, zorder=4)
             # The title is a legend entry: its line is the run's line in the speed panel
             ax.legend(handles=[Line2D([], [], color=style["color"], ls=style["ls"], lw=2.0,

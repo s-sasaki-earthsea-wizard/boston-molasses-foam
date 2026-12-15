@@ -147,6 +147,16 @@ def test_draw_frame_has_no_solid_speed_before_the_first_interval_ends(tmp_path: 
     assert not [line for line in fig.axes[2].get_lines() if line.get_label() == runs[0].label]
 
 
+def test_front_mark_only_inside_the_strip(tmp_path: Path) -> None:
+    """At 0.5 s the front is at 17.75 m: marked with 18 m of strip, not with 17 m (it would lie on the colour bar)."""
+    runs = read_runs([_case(tmp_path / "central")], 1.0)
+    for x_max, marks in ((18.0, [[17.75]]), (17.0, [])):
+        fig = draw_frame(runs, 2, Settings(x_max=x_max, t_max=1.0))
+        drawn = [line for line in fig.axes[0].get_lines() if line.get_marker() == 6]
+        assert [list(line.get_xdata()) for line in drawn] == marks
+        assert all(not line.get_clip_on() for line in drawn)
+
+
 def test_runs_of_one_viscosity_are_told_apart_by_dashes(tmp_path: Path) -> None:
     """A rerun next to its run: the same colour, the second dashed, in the speed panel and the strip title."""
     runs = read_runs([_case(tmp_path / "central"), _case(tmp_path / "twin")], 1.0)
