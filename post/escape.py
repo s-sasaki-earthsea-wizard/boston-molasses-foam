@@ -68,7 +68,7 @@ class Escape(NamedTuple):
 
 def mean_speed(t50: float, distance: float = RUN_DISTANCE) -> float:
     """Mean speed [m/s] of a run of ``distance`` [m] in ``t50`` [s]."""
-    if not t50 > 0:
+    if not (np.isfinite(t50) and t50 > 0):
         raise ValueError(f"the run time must be positive (got {t50})")
     return distance / t50
 
@@ -78,7 +78,7 @@ def runner_distance(t: np.ndarray | float, speed: float, reaction_time: float) -
     return speed * np.maximum(np.asarray(t, dtype=float) - reaction_time, 0.0)
 
 
-def _check(times: np.ndarray, front: np.ndarray, speed: float, reaction_time: float) -> None:
+def _check(times: np.ndarray, front: np.ndarray, x0: float, speed: float, reaction_time: float) -> None:
     if times.ndim != 1 or times.shape != front.shape:
         raise ValueError(f"times and front must be 1D and of the same length (got {times.shape}, {front.shape})")
     if times.size == 0 or not np.all(np.isfinite(times)):
@@ -87,6 +87,8 @@ def _check(times: np.ndarray, front: np.ndarray, speed: float, reaction_time: fl
         raise ValueError("times must increase strictly")
     if not np.isfinite(front).any():
         raise ValueError("the front is undefined at every written time")
+    if not np.isfinite(x0):
+        raise ValueError(f"x0 must be finite (got {x0})")
     if not (np.isfinite(speed) and speed > 0):
         raise ValueError(f"the speed must be positive (got {speed})")
     if not (np.isfinite(reaction_time) and reaction_time >= 0):
@@ -99,19 +101,21 @@ def min_safe_distance(times: np.ndarray, front: np.ndarray, x0: float, speed: fl
 
     Args:
         times: Written times [s], strictly increasing.
-        front: Front position x_f [m] at ``times``; NaN where there is none.
+        front: Front position x_f [m] at ``times``; NaN (or any value that is
+            not finite) where there is none.
         x0: Face of the liquid column at t = 0 [m], where d is counted from.
         speed: Speed of the runner v [m/s].
         reaction_time: t_r [s] after t = 0 at which the runner starts.
 
     Raises:
         ValueError: On inputs of the wrong shape, times that do not increase,
-            a front that is NaN everywhere, a speed that is not positive or a
-            negative reaction time.
+            a front that is NaN everywhere, an x0 that is not finite, a speed
+            that is not positive or a reaction time that is negative (or not
+            finite).
     """
     times = np.asarray(times, dtype=float)
     front = np.asarray(front, dtype=float)
-    _check(times, front, speed, reaction_time)
+    _check(times, front, x0, speed, reaction_time)
     valid = np.isfinite(front)
     t = times[valid]
     x = front[valid]

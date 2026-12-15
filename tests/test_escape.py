@@ -40,6 +40,12 @@ def test_mean_speed_of_the_survey_times() -> None:
         mean_speed(0.0)
 
 
+@pytest.mark.parametrize("t50", [-1.0, np.inf, np.nan])
+def test_mean_speed_needs_a_finite_positive_time(t50: float) -> None:
+    with pytest.raises(ValueError, match="run time must be positive"):
+        mean_speed(t50)
+
+
 def test_reaction_times_agreed_in_16() -> None:
     assert REACTION_TIME == 1.5 and REACTION_RANGE == (0.2, 2.5) and REACTION_CURVE == (0.0, 5.0)
     assert REACTION_CURVE[0] <= REACTION_RANGE[0] < REACTION_TIME < REACTION_RANGE[1] <= REACTION_CURVE[1]
@@ -173,3 +179,8 @@ def test_curve_matches_the_single_values_and_grows_with_the_reaction_time() -> N
 def test_bad_inputs_are_refused(times: list, front: list, speed: float, tr: float, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         min_safe_distance(np.array(times), np.array(front), X0, speed, tr)
+
+@pytest.mark.parametrize("x0", [np.nan, np.inf])
+def test_x0_must_be_finite(x0: float) -> None:
+    with pytest.raises(ValueError, match="x0 must be finite"):
+        min_safe_distance(np.array([0.0, 1.0]), np.array([10.0, 15.0]), x0, 6.0, 0.0)
