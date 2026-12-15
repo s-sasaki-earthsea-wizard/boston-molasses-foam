@@ -49,6 +49,8 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `run-tank`      | Step 5 with the real tank in `TANK_DIR`: `TANK_GEOMETRY=wedge` or `slice` (see [the real tank](#the-real-tank)) |
 | `readme-tank`   | Plot the fronts and depth profiles of finished tank runs to `docs/media/*-tank.svg` |
 | `readme-tank-thin` | The same for the seven viscosities of the wedge to `docs/media/*-tank-thin.svg` |
+| `escape`        | Smallest safe distance d_min(t_r) of a runner against the fronts of `ESCAPE_DIRS` (#16; host: uv) |
+| `readme-escape` | `escape` of the seven wedges to `docs/escape/summary.json` and `docs/media/escape-*.svg` |
 | `cooling-runs`  | Run the 1D cooling column (#9); summary to `docs/cooling/summary.json`, figures to `docs/media/cooling-*.svg` (host: uv) |
 | `cooling-anim`  | Heat maps of the cooling column over 12 h (#12): frames, mp4 and GIF into `COOLING_ANIM_DIR` (host: uv + ffmpeg) |
 | `readme-cooling-gif` | `cooling-anim` + copy the GIF to `docs/media/cooling-heatmap.gif` |
@@ -122,7 +124,7 @@ services:
 │   ├── post.mk              # run-anim, anim, readme-gif, metrics, readme-fronts, readme-step5
 │   ├── cooling.mk           # cooling-runs, cooling-anim, readme-cooling-gif
 │   ├── verify.mk            # run-rest, rest-study, rest-check, readme-rest
-│   └── tank.mk              # run-tank, readme-tank, readme-tank-thin
+│   └── tank.mk              # run-tank, readme-tank(-thin), escape, readme-escape
 ├── docker/
 │   ├── Dockerfile           # opencfd/openfoam-dev:2312 + project overrides
 │   ├── docker-compose.yml   # mounts the project root at /work
@@ -157,6 +159,7 @@ services:
 │   └── animate.py           # CLI: heat maps of both days -> mp4 + GIF
 ├── docs/media/              # README animations and figures
 ├── docs/cooling/            # summary.json of the cooling-column runs
+├── docs/escape/             # summary.json of the escape distances (#16)
 ├── docs/verification/       # rest-layer.json, the comparison of the rest layer
 ├── verification/rest-layer/ # flat layer at rest: 0.orig/, blockMeshDict, setFieldsDict
 ├── tank/                    # real tank: setFieldsDict; wedge/ with its blockMeshDict and 0.orig/
@@ -744,6 +747,96 @@ from 3 to 9.5 s, and the front at 0.1 m by −1.5 to +2.8 % from 3 to 60 s (at
 first written time at which the outlet column holds alpha > 10⁻³ changes from
 17 s to 24 s.
 
+### The real tank: escape distance (#16)
+
+How far from the tank did someone have to be to outrun the molasses?
+`post/escape.py` takes the front of a run and a runner who waits a reaction
+time t_r after the tank opens (t = 0 of the run), then runs straight away at
+a constant speed v. The smallest safe distance from the tank wall x0 is
+
+    d_min = max over t of [ x_f(t) − x0 − v max(0, t − t_r) ]
+
+and t* is the time at which the front comes closest. The front is taken as
+linear between the written times (every 0.5 s), so the maximum is exact for
+that front. The inputs, agreed in
+[#16](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/issues/16#issuecomment-7697640895):
+
+- v = 50 m / T₅₀ with T₅₀ = 7.4 s and 9.1 s, the mean 50 m times of men and
+  women at age 18 in the FY2025 survey of the Japan Sports Agency (see
+  [Data credits](#data-credits)), so 6.76 and 5.49 m/s. The survey has no
+  50 m run above age 19; 9.1 s is also close to 10-year-olds (9.27 s for
+  boys, 9.67 s for girls).
+- t_r from 0 to 5 s, quoted at 1.5 s (a driver braking under surprise,
+  Green 2000), with 0.2 s (a sprint start, Tønnessen et al. 2013) to 2.5 s
+  (the brake reaction time of the AASHTO stopping sight distance) as the
+  range.
+- x0 = 13.716 m, the tank wall; the fronts at h ≥ 0.25 m (the main one) and
+  h ≥ 0.1 m (the range) of `post/metrics.py`, from the seven wedges above.
+
+```bash
+make readme-escape   # docs/escape/summary.json, docs/media/escape-{curve,runner}.svg
+make escape ESCAPE_DIRS="case-..." ESCAPE_ARGS="--json out.json"   # other runs
+```
+
+![Distance from the tank wall against time for the central wedge: the fronts at 0.25 and 0.1 m rise to about 60 m by 6 s and level off; two runners wait 1.5 s at 30.8 and 36.0 m and then run away, each touching the 0.25 m front once, at 4.5 and 6 s](docs/media/escape-runner.svg)
+
+*The runners who just escape the front at 0.25 m of the central wedge
+(55 Pa s), t_r = 1.5 s. Each touches the front at t* (dots).*
+
+![Smallest safe distance against the reaction time from 0 to 5 s, for the seven viscosities, the fronts at 0.25 and 0.1 m and both runners: straight lines rising by v per second of reaction, the thin viscosities on top and close together, 200 Pa s far below](docs/media/escape-curve.svg)
+
+*d_min(t_r) of the seven wedges, from 3.7 Pa s (lightest) to 200 Pa s
+(darkest); shaded: t_r from 0.2 to 2.5 s, dashed: 1.5 s.*
+
+d_min [m] at t_r = 1.5 s, in brackets at t_r = 0.2 and 2.5 s; after the
+semicolon t* at t_r = 1.5 s:
+
+| Wedge | mu0 [Pa s] | h ≥ 0.25 m, 50 m in 7.4 s | h ≥ 0.25 m, 9.1 s | h ≥ 0.1 m, 7.4 s | h ≥ 0.1 m, 9.1 s |
+|---|---|---|---|---|---|
+| `jan-sharp-exp2` | 3.7 | 36.4 (27.6–43.1); 4.5 s | 40.2 (33.0–45.7); 4.5 s | 53.0 (44.2–59.8); 7 s | 60.0 (52.8–65.4); 7 s |
+| `jan-sharp-est` | 6 | 35.9 (27.1–42.6); 4.5 s | 39.7 (32.5–45.1); 4.5 s | 50.8 (42.0–57.6); 6.5 s | 57.7 (50.6–63.2); 7.5 s |
+| `jul-andrade` | 6.7 | 35.9 (27.1–42.6); 4.5 s | 39.7 (32.5–45.1); 4.5 s | 50.5 (41.7–57.2); 7 s | 57.4 (50.3–62.9); 7 s |
+| `jul-bs78` | 8.0 | 35.4 (26.6–42.1); 4.5 s | 39.1 (32.0–44.6); 4.5 s | 49.3 (40.5–56.0); 6.5 s | 55.9 (48.7–61.4); 7 s |
+| `low` | 20 | 33.8 (25.0–40.6); 4.5 s | 38.5 (31.4–44.0); 8.5 s | 42.0 (33.2–48.7); 6 s | 47.7 (40.5–53.2); 6 s |
+| `central` | 55 | 30.8 (22.0–37.5); 4.5 s | 36.0 (28.8–41.5); 6 s | 35.4 (26.6–42.1); 4.5 s | 39.4 (32.3–44.9); 5 s |
+| `high` | 200 | 23.8 (15.0–30.6); 3.5 s | 26.3 (19.2–31.8); 3.5 s | 28.2 (19.5–35.0); 4.5 s | 32.0 (24.9–37.5); 4.5 s |
+
+The values come from `docs/escape/summary.json`, which also holds the curves.
+
+**The reaction time is the largest lever.** While the runner starts before
+t*, each second of t_r adds v × 1 s to d_min: from 0.2 to 2.5 s, 15.5 m
+(7.4 s) and 12.6 m (9.1 s) in every run. Once t_r passes the time at which a
+front is farthest, d_min stops growing: a runner who has not started yet only
+needs to stand beyond that farthest point (56.6 m from the wall for the front
+at 0.25 m at 3.7 Pa s, from t_r = 4.5 s).
+
+**Below 20 Pa s the viscosity hardly matters for the front at 0.25 m.** At
+t_r = 1.5 s and 7.4 s, d_min is 33.8–36.4 m from 20 down to 3.7 Pa s, against
+30.8 m at 55 Pa s and 23.8 m at 200 Pa s. The front comes closest at
+3.5–4.5 s (up to 8.5 s for the slower runner), during the collapse, which
+inertia drives. The front at 0.1 m comes closest later (6.5–7.5 s in the thin
+runs), and there the thin molasses gives up to 53.0 m (7.4 s) and 60.0 m
+(9.1 s) at 3.7 Pa s against 35.4 and 39.4 m at 55 Pa s. The slower runner
+needs 2.5–5.2 m more at 0.25 m and 3.8–6.9 m more at 0.1 m.
+
+Limits of these numbers:
+
+- **The runner is not conservative.** A runner who accelerates from rest
+  (v(t) = v_max (1 − e^(−t/τ)), τ = 1.2 s, fitted to the same T₅₀) is behind
+  the constant-speed one at 2–6 s, where t* lies; on the central wedge at
+  t_r = 0 the front at 0.25 m then needs 2.7–3.6 m more
+  ([#16](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/issues/16#issuecomment-7697640895)).
+  T₅₀ starts at the starting signal, so it includes a reaction of about
+  0.17 s, which t_r then counts again (on the safe side).
+- **Mesh.** With Δx halved (the 60 s mesh checks above), d_min over t_r from
+  0 to 5 s changes by at most 1.2 m (−3.5 to +4.4 %) for the front at 0.25 m,
+  and by up to 2.7 m (−10.6 to +3.8 %) for the front at 0.1 m, the largest at
+  55 Pa s (3.7 and 55 Pa s;
+  `make escape ESCAPE_DIRS="case-tank-wedge-jan-sharp-exp2-dy50-dx025 case-tank-wedge-central-dy50-dx025"`).
+- **The ground.** The wedge is open ground without buildings or streets, and
+  the air under the molasses biases its front (see
+  [Known limitations](#known-limitations)).
+
 ## Animations
 
 ```bash
@@ -1095,3 +1188,26 @@ The records whose values are in this repository:
   94, 489–498, doi:10.1175/BAMS-D-12-00170.1; Bell, J. E., et al. (2013).
   U.S. Climate Reference Network soil moisture and temperature observations.
   *J. Hydrometeorol.*, 14, 977–988, doi:10.1175/JHM-D-12-0146.1.
+
+The runner of [the escape distance](#the-real-tank-escape-distance-16)
+(`post/escape.py`):
+
+- 50 m times at age 18 (means 7.40 s for men and 9.12 s for women, rounded to
+  7.4 and 9.1 s and turned into speeds), and those at age 10: 出典：「令和7年度体力・運動能力調査」（スポーツ庁）、表-1-3
+  (<https://www.mext.go.jp/sports/content/20261009-spt_kensport01-000052423_06.pdf>,
+  report page
+  <https://www.mext.go.jp/sports/b_menu/toukei/chousa04/tairyoku/kekka/k_detail/1421920_00015.htm>)
+  （2026年12月14日に利用）. Used under the
+  [terms of the MEXT website](https://www.mext.go.jp/b_menu/1351168.htm),
+  which the Japan Sports Agency applies; numerical data are not subject to
+  copyright under these terms.
+- Reaction time under surprise, 1.5 s: Green, M. (2000). "How long does it
+  take to stop?" Methodological analysis of driver perception-brake times.
+  *Transportation Human Factors*, 2(3), 195–216, doi:10.1207/sthf0203_1.
+- Reaction time of a sprint start, about 0.2 s: Tønnessen, E., Haugen, T. &
+  Shalfawi, S. A. I. (2013). Reaction time aspects of elite sprinters in
+  athletic world championships. *J. Strength Cond. Res.*, 27(4), 885–892,
+  doi:10.1519/JSC.0b013e31826520c3.
+- Brake reaction time of 2.5 s of the stopping sight distance: AASHTO,
+  *A Policy on Geometric Design of Highways and Streets*, as applied in the
+  Texas Department of Transportation *Roadway Design Manual*, 4.11.1.
