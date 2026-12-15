@@ -17,6 +17,7 @@ from post.animate import FRAME_PATTERN, encode_gif, encode_mp4
 from post.collapse import FRONT_DEPTH, Settings, clip_times, draw_frame, read_runs, window_speeds
 from post.escape import read_fronts
 from post.frames import load_case
+from post.metrics import ramp_colours
 from post.prior_work import HISTORICAL_SPEED
 from tests.foamcase import column_alpha, write_case
 
@@ -104,6 +105,12 @@ def test_draw_frame_holds_the_scales_and_shows_the_speeds_up_to_its_time(tmp_pat
     strips, cbar, speed = fig.axes[0], fig.axes[2], fig.axes[3]
     assert [ax.get_xlim() for ax in fig.axes[:2]] == [(0.0, 40.0), (0.0, 40.0)]
     assert [ax.get_ylim() for ax in fig.axes[:2]] == [(0.0, 2.0), (0.0, 2.0)]
+    # At true scale the strips are as wide as the speed panel: a strip of the wrong height would be narrower
+    for ax in fig.axes[:2]:
+        assert ax.get_position().width == pytest.approx(speed.get_position().width)
+    # The tank wall at x_dam
+    wall = [line for line in strips.get_lines() if list(line.get_ydata()) == [0, 1]]
+    assert [list(line.get_xdata()) for line in wall] == [[runs[0].info.x_dam, runs[0].info.x_dam]]
     title = [t.get_text() for t in strips.get_legend().get_texts()]
     assert title == ["central, μ₀ = 55 Pa s · ▲ front at h ≥ 0.1 m"]
     assert cbar.get_ylim() == (0.0, 24.0)
@@ -116,11 +123,14 @@ def test_draw_frame_holds_the_scales_and_shows_the_speeds_up_to_its_time(tmp_pat
     # One interval of 0.5 s has ended by 0.75 s: solid up to 0.5 s, the whole series faint
     solid = [line for line in speed.get_lines() if line.get_label() in {r.label for r in runs}]
     assert [line.get_label() for line in solid] == ["low, μ₀ = 20 Pa s", "central, μ₀ = 55 Pa s"]
+    assert [line.get_color() for line in solid] == ramp_colours(2)
     assert [line.get_linestyle() for line in solid] == ["-", "-"]
     np.testing.assert_allclose(solid[1].get_xdata(), [0.0, 0.5])
     np.testing.assert_allclose(solid[1].get_ydata(), [16.0, 16.0])
     faint = [line for line in speed.get_lines() if line.get_alpha() == 0.25]
     np.testing.assert_allclose(faint[1].get_xdata(), [0.0, 0.5, 1.0, 1.5])
+    # 9.75, 17.75, 25.75 and 29.75 m at 0, 0.5, 1 and 1.5 s
+    np.testing.assert_allclose(faint[1].get_ydata(), [16.0, 16.0, 8.0, 8.0])
     # The darker run lies on the lighter one, with a thinner line
     assert solid[0].get_linewidth() > solid[1].get_linewidth()
     # The 35 mph across the panel and the cursor at 0.75 s
@@ -145,6 +155,24 @@ def test_draw_frame_has_no_solid_speed_before_the_first_interval_ends(tmp_path: 
     runs = read_runs([_case(tmp_path / "central")], 1.5)
     fig = draw_frame(runs, 1, Settings(t_max=1.5))  # 0.25 s
     assert not [line for line in fig.axes[2].get_lines() if line.get_label() == runs[0].label]
+
+
+def test_draw_frame_shows_an_interval_solid_at_its_end(tmp_path: Path) -> None:
+    runs = read_runs([_case(tmp_path / "central")], 1.5)
+    fig = draw_frame(runs, 2, Settings(t_max=1.5))  # 0.5 s
+    (solid,) = [line for line in fig.axes[2].get_lines() if line.get_label() == runs[0].label]
+    np.testing.assert_allclose(solid.get_xdata(), [0.0, 0.5])
+
+
+def test_speed_steps_hold_each_mean_over_its_interval(tmp_path: Path) -> None:
+    """Fronts 9.75, 17.75 and 19.75 m at 0, 0.5 and 1 s: 16 m/s over 0-0.5 s, then 4 m/s, not the other way."""
+    runs = read_runs([_case(tmp_path / "central", reach={"0.5": 18.0, "1": 20.0})], 1.0)
+    fig = draw_frame(runs, 2, Settings(t_max=1.0))  # 1 s: both intervals have ended
+    lines = [line for line in fig.axes[2].get_lines() if line.get_alpha() == 0.25 or line.get_label() == runs[0].label]
+    assert len(lines) == 2
+    for line in lines:
+        np.testing.assert_allclose(line.get_path().vertices, [[0.0, 16.0], [0.5, 16.0], [0.5, 4.0], [1.0, 4.0],
+                                                              [1.0, 4.0]])
 
 
 def test_front_mark_only_inside_the_strip(tmp_path: Path) -> None:
