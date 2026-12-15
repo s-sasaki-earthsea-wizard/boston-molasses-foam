@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from cooling.properties import MOLASSES_B, MOLASSES_MU0, MOLASSES_T0, andrade_viscosity
+from cooling.properties import MOLASSES, MOLASSES_B, MOLASSES_MU0, MOLASSES_T0, andrade_viscosity
 from cooling.weather import DAYS
 from post.foamio import read_entry
 
@@ -28,6 +28,7 @@ INPUTS = ("0.orig/T", "constant/transportProperties", "system/setFieldsDict", "s
 VARIANTS = {"low": 20.0, "central": 55.0, "high": 200.0,
             "jan-sharp-exp2": 3.7, "jan-sharp-est": 6.0, "jul-bs78": 8.0, "jul-andrade": 6.7}
 THIN = ("jan-sharp-exp2", "jan-sharp-est", "jul-bs78", "jul-andrade")
+AIR_T = 277.15  # [K], the air of the template, 4 degC
 
 
 def _copy_inputs(dst: Path) -> None:
@@ -50,18 +51,25 @@ def _broadfoot_steindl(ds: float, purity: float, temperature_c: float, shear_rat
     return 0.111 * purity**-1.3 * shear_rate**-0.16 * math.exp(3.7 * ds_star / (113.5 - ds_star))
 
 
+@pytest.mark.parametrize("step", [4, 5])
 @pytest.mark.parametrize(("variant", "mu0"), VARIANTS.items())
-def test_variant_sets_mu0_and_keeps_the_january_temperatures(tmp_path: Path, variant: str, mu0: float) -> None:
+def test_variant_changes_only_mu0(tmp_path: Path, step: int, variant: str, mu0: float) -> None:
+    """mu0 and nu follow the variant; rho, B and the January temperatures do not."""
     _copy_inputs(tmp_path)
-    assert _run(tmp_path, 5, variant).returncode == 0
+    assert _run(tmp_path, step, variant).returncode == 0
     tp = (tmp_path / "constant/transportProperties").read_text()
     assert read_entry(tp, "viscosityVariant") == variant
     assert float(read_entry(tp, "mu0", "liquidViscosity")) == mu0
-    assert float(read_entry(tp, "nu", "water")) == pytest.approx(mu0 / float(read_entry(tp, "rho", "water")), rel=1e-6)
+    assert float(read_entry(tp, "rho", "water")) == MOLASSES.density
+    assert float(read_entry(tp, "nu", "water")) == pytest.approx(mu0 / MOLASSES.density, rel=1e-6)
+    assert float(read_entry(tp, "B", "liquidViscosity")) == MOLASSES_B
     assert float(read_entry(tp, "T0", "liquidViscosity")) == MOLASSES_T0
-    assert float(read_entry((tmp_path / "system/setFieldsDict").read_text(), "liquidT")) == MOLASSES_T0
-    # The air of the template stays at 4 degC
-    assert "internalField   uniform 277.15;" in (tmp_path / "0.orig/T").read_text()
+    fields = (tmp_path / "system/setFieldsDict").read_text()
+    assert float(read_entry(fields, "liquidT")) == MOLASSES_T0
+    # The air of the template stays at 4 degC, in 0.orig/T and in the
+    # defaultFieldValues that setFields writes over it
+    assert f"internalField   uniform {AIR_T};" in (tmp_path / "0.orig/T").read_text()
+    assert f"volScalarFieldValue T {AIR_T}\n" in fields.split("defaultFieldValues", 1)[1].split(");", 1)[0]
 
 
 def test_january_variants_are_those_of_the_cooling_column() -> None:
@@ -89,8 +97,8 @@ def test_thin_variants_lie_below_low() -> None:
 
 
 @pytest.mark.parametrize("step", [1, 2, 3])
-@pytest.mark.parametrize("variant", THIN)
-def test_water_steps_refuse_the_thin_variants(tmp_path: Path, step: int, variant: str) -> None:
+@pytest.mark.parametrize("variant", [v for v in VARIANTS if v != "central"])
+def test_water_steps_refuse_the_molasses_variants(tmp_path: Path, step: int, variant: str) -> None:
     _copy_inputs(tmp_path)
     before = _snapshot(tmp_path)
     result = _run(tmp_path, step, variant)
