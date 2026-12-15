@@ -23,6 +23,13 @@
 #   readme-prior  prior of README_PRIOR_DIRS (the seven wedges and the slice)
 #               to docs/prior/summary.json and
 #               docs/media/{front-speed-tank,radius-prior-work}.svg
+#   run-tank-collapse  dense reruns of 0-30 s, written every 0.02 s, of the
+#               wedges of COLLAPSE_VARIANTS (central, jan-sharp-exp2) for the
+#               clip of the collapse (#13); make the NAS symlinks first
+#   anim-collapse  side view of the collapse of COLLAPSE_DIRS, 0-10 s: frames,
+#               an mp4 in real time and one at half speed, and a GIF, in
+#               COLLAPSE_OUT (post/collapse.py; host: uv, ffmpeg)
+#   readme-collapse  anim-collapse + the GIF to docs/media/collapse-tank.gif
 #
 # Example: make run-tank MOLASSES_MU=high TANK_DIR=case-tank-wedge-high-dy50-600s
 #          make run-tank TANK_GEOMETRY=slice
@@ -55,8 +62,14 @@ PRIOR_DIRS ?= $(README_PRIOR_DIRS)
 PRIOR_ARGS ?=
 README_PRIOR_ARGS := --require-finished --json docs/prior/summary.json \
 	--speed docs/media/front-speed-tank.svg --radius docs/media/radius-prior-work.svg
+COLLAPSE_VARIANTS ?= central jan-sharp-exp2
+COLLAPSE_DIRS     ?= $(foreach v,$(COLLAPSE_VARIANTS),case-tank-wedge-$(v)-dy50-anim30)
+COLLAPSE_ARGS     ?= --t-max 10 --speed 1 --speed 0.5
+COLLAPSE_OUT      ?= $(firstword $(COLLAPSE_DIRS))/postProcessing/collapse
+README_COLLAPSE_GIF := docs/media/collapse-tank.gif
 
-.PHONY: run-tank readme-tank readme-tank-thin escape readme-escape prior readme-prior
+.PHONY: run-tank readme-tank readme-tank-thin escape readme-escape prior readme-prior \
+	run-tank-collapse anim-collapse readme-collapse
 
 run-tank: $(SOLVER_BIN) ## Step 5 with the real tank in TANK_DIR (TANK_GEOMETRY=wedge|slice, MOLASSES_MU)
 	TANK_DY1=$(TANK_DY1) TANK_REFINE_X=$(TANK_REFINE_X) END_TIME=$(END_TIME) WRITE_INTERVAL=$(WRITE_INTERVAL) \
@@ -89,3 +102,16 @@ prior: ## Front speeds and radii of PRIOR_DIRS against the 35 mph and the prior 
 
 readme-prior: ## prior of README_PRIOR_DIRS to docs/prior/summary.json and docs/media/{front-speed-tank,radius-prior-work}.svg (finished runs only)
 	$(MAKE) --no-print-directory prior PRIOR_DIRS="$(README_PRIOR_DIRS)" PRIOR_ARGS="$(README_PRIOR_ARGS)"
+
+run-tank-collapse: ## Dense 0-30 s reruns (every 0.02 s) of the wedges of COLLAPSE_VARIANTS for the collapse clip (#13)
+	$(foreach v,$(COLLAPSE_VARIANTS),$(MAKE) --no-print-directory run-tank TANK_GEOMETRY=wedge MOLASSES_MU=$(v) \
+		TANK_DIR=case-tank-wedge-$(v)-dy50-anim30 TANK_DY1=0.05 END_TIME=30 WRITE_INTERVAL=0.02 &&) true
+
+anim-collapse: ## Side view of the collapse of COLLAPSE_DIRS: frames, mp4s (1x, 0.5x) and GIF in COLLAPSE_OUT (host: uv, ffmpeg)
+	@for d in $(COLLAPSE_DIRS); do test -f $$d/0/.stamp || { echo "Error: $$d has no results; run 'make run-tank-collapse' first" >&2; exit 1; }; done
+	$(foreach d,$(COLLAPSE_DIRS),$(call need_centres,$(d)))
+	uv run python -m post.collapse $(COLLAPSE_DIRS) --out $(COLLAPSE_OUT) $(COLLAPSE_ARGS)
+
+readme-collapse: anim-collapse ## Copy the GIF of the collapse to docs/media/collapse-tank.gif for the README
+	mkdir -p docs/media
+	cp $(COLLAPSE_OUT)/collapse.gif $(README_COLLAPSE_GIF)
