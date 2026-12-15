@@ -295,12 +295,30 @@ def _figure(salt: str, size: tuple[float, float], rows: int, cols: int):
     return fig, fig.subplots(rows, cols, sharex=True, sharey=True, squeeze=False)
 
 
-def _colours(runs: list[RunFronts]) -> list[str]:
-    from post.metrics import ramp_colours
+def _styles(runs: list[RunFronts]) -> tuple[list[str], list[dict]]:
+    """Legend label and line style of each run of the curves.
+
+    The colour tells the viscosity, as in ``post.metrics``. Runs of the same
+    viscosity (Step 4 and 5, the mesh checks) differ in the pattern: the first
+    one given is solid, each other one dashed in its own pattern. A label that
+    two runs share names the case instead of the variant.
+    """
+    from collections import Counter
+
+    from post.metrics import _MESH_DASHES, ramp_colours
 
     levels = sorted({r.mu0 for r in runs})
     ramp = ramp_colours(len(levels))
-    return [ramp[levels.index(r.mu0)] for r in runs]
+    shared = Counter(r.label for r in runs)
+    labels, styles, seen = [], [], Counter()
+    for r in runs:
+        labels.append(r.label if shared[r.label] == 1 else f"{Path(r.case).name} ({r.mu0:g} Pa s)")
+        style: dict = {"color": ramp[levels.index(r.mu0)]}
+        if k := seen[r.mu0]:
+            style["ls"] = _MESH_DASHES[(k - 1) % len(_MESH_DASHES)]
+        seen[r.mu0] += 1
+        styles.append(style)
+    return labels, styles
 
 
 def plot_curves(runs: list[RunFronts], out: Path) -> None:
@@ -309,7 +327,7 @@ def plot_curves(runs: list[RunFronts], out: Path) -> None:
     from post.metrics import _save
 
     order = sorted(range(len(runs)), key=lambda i: runs[i].mu0)
-    colours = _colours(runs)
+    labels, styles = _styles(runs)
     depths = list(runs[0].fronts)
     curve = reaction_curve()
     fig, axes = _figure("escape-curve", (pp.FIG_WIDTH, 7.2), len(depths), len(SEXES))
@@ -324,7 +342,7 @@ def plot_curves(runs: list[RunFronts], out: Path) -> None:
                 if not np.isfinite(run.fronts[depth]).any():
                     continue
                 distance, _ = min_safe_distance_curve(run.times, run.fronts[depth], run.x0, v, curve)
-                ax.plot(curve, distance, color=colours[i], lw=1.8, label=run.label)
+                ax.plot(curve, distance, lw=1.8, label=labels[i], **styles[i])
             ax.set_title(f"front at h ≥ {depth:g} m, 50 m in {SPRINT_T50[sex]:g} s ({v:.2f} m/s)",
                          fontsize=9, color=pp.INK_SECONDARY)
             ax.grid(True, color=pp.GRIDLINE, linewidth=0.6)

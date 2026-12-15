@@ -176,6 +176,21 @@ def test_curves_have_a_panel_per_front_and_speed(tmp_path: Path, figures: list) 
             np.testing.assert_array_equal(line.get_ydata(), expected)
 
 
+def test_runs_of_the_same_viscosity_differ_in_label_and_pattern(tmp_path: Path, figures: list) -> None:
+    """Two central runs (Step 4 and 5, or two meshes) are named by their case and dashed apart."""
+    shifted = {k: (d + 2.0, s + 2.0) for k, (d, s) in LAYERS.items()}
+    runs = [read_fronts(_case(tmp_path / "step4")), read_fronts(_case(tmp_path / "step5", shifted)),
+            read_fronts(_case(tmp_path / "c", variant="high"))]
+    escape.plot_curves(runs, tmp_path / "curve.svg")
+    (fig,) = figures
+    for ax in fig.axes:
+        lines = [line for line in ax.get_lines() if not line.get_label().startswith("_")]
+        assert [line.get_label() for line in lines] == ["step4 (55 Pa s)", "step5 (55 Pa s)", "high (200 Pa s)"]
+        colours = [line.get_color() for line in lines]
+        assert colours[0] == colours[1] == metrics.ramp_colours(2)[0] and colours[2] == metrics.ramp_colours(2)[1]
+        assert [line.get_linestyle() for line in lines] == ["-", "--", "-"]
+
+
 def test_runner_touches_the_front_at_its_closest_time(tmp_path: Path, figures: list) -> None:
     run = read_fronts(_case(tmp_path / "case"))
     escape.plot_runner(run, tmp_path / "runner.svg")
