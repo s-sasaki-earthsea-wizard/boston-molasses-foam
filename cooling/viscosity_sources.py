@@ -48,6 +48,7 @@ SHARP_RUNS = {
     "Exp 3": ((-15.0, 139.0), (-12.5, 65.0), (-10.0, 40.0), (-7.5, 22.0), (-5.0, 17.0), (-2.5, 4.6), (0.0, 4.6)),
 }
 SHARP_ESTIMATE = (6.0, 30.0)  # [Pa s] their estimate for the molasses at the collapse; no temperature given
+ESTIMATE_X = 1.06  # [axes fraction] the estimate is drawn beside the temperature axis, right of it
 
 # Broadfoot & Steindl (1980) at the inputs of low, central and high
 BS_DRY_SUBSTANCE = (76.0, 78.0, 80.0)  # [%]
@@ -131,8 +132,13 @@ def _sources_panel(ax, pp) -> None:
         k, offset, ha, va = labels[name]
         ax.annotate(name, (tc[k], mu[k]), xytext=offset, textcoords="offset points", fontsize=7,
                     color=pp.INK_SECONDARY, ha=ha, va=va)
-    ax.plot([RUN_C, RUN_C], SHARP_ESTIMATE, color=SOURCE_COLOUR, alpha=0.3, linewidth=9, solid_capstyle="butt",
-            zorder=1)
+    # No temperature is given for the estimate, so it stands beside the axis, not at a temperature
+    beside = ax.get_yaxis_transform()  # x in axes fraction, y in data
+    ax.plot([ESTIMATE_X, ESTIMATE_X], SHARP_ESTIMATE, color=SOURCE_COLOUR, alpha=0.3, linewidth=9,
+            solid_capstyle="butt", transform=beside, clip_on=False, zorder=1)
+    ax.annotate("estimate at the collapse,\nno temperature given", (ESTIMATE_X, SHARP_ESTIMATE[1]),
+                xycoords=beside, xytext=(0, 4), textcoords="offset points", ha="center", va="bottom",
+                fontsize=6.5, color=pp.INK_SECONDARY, annotation_clip=False)
 
     shah = shah_viscosities()
     ax.plot(np.full(shah.size, SHAH_C), shah, linestyle="none", marker="D", markersize=4.5, color=SHAH_COLOUR,
@@ -145,9 +151,11 @@ def _sources_panel(ax, pp) -> None:
     ax.plot([JULY_C, JULY_C], list(july.values()), linestyle="none", marker="o", markersize=5,
             markerfacecolor=pp.SURFACE, markeredgecolor=pp.SERIES, markeredgewidth=1.0, zorder=5)
 
-    for x, text in ((RUN_C, "10 °C: start of the runs"), (JULY_C, "31.4 °C: start of the July day")):
+    # Each label on the side of its line where no curve crosses it
+    for x, text, dx, ha in ((RUN_C, "10 °C: start of the runs", 3, "left"),
+                            (JULY_C, "31.4 °C: start of the July day", -3, "right")):
         ax.axvline(x, color=pp.AXIS, linewidth=0.8, zorder=0)
-        ax.annotate(text, (x, MU_RANGE[1]), xytext=(-3, -4), textcoords="offset points", rotation=90, ha="right",
+        ax.annotate(text, (x, MU_RANGE[1]), xytext=(dx, -4), textcoords="offset points", rotation=90, ha=ha,
                     va="top", fontsize=7, color=pp.INK_SECONDARY)
 
     _log_axis(ax)
@@ -159,7 +167,7 @@ def _sources_panel(ax, pp) -> None:
         Line2D([], [], color=SOURCE_COLOUR, marker="o", markersize=4.5, linewidth=0.9,
                label=f"Sharp et al. (2016), rheometer at {SHARP_SHEAR:g} 1/s (read off)"),
         Line2D([], [], color=SOURCE_COLOUR, alpha=0.3, linewidth=6,
-               label="Sharp et al. (2016), estimate at the collapse (no temperature given)"),
+               label="Sharp et al. (2016), estimate at the collapse (beside the axis)"),
         Line2D([], [], color=pp.INK_MUTED, linewidth=1.2,
                label=f"Broadfoot & Steindl (1980), P {BS_PURITY:g} %, {BS_SHEAR:g} 1/s (extrapolated)"),
         Line2D([], [], color=SHAH_COLOUR, marker="D", markersize=4.5, linestyle="none",
