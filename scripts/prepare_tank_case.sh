@@ -10,7 +10,9 @@
 #             not one of the templates case/, tank/ and tank/wedge/
 #   GEOMETRY  wedge: 5 degrees of the cylindrical tank, radial spreading;
 #             slice: 2D, as in Step 5, with the radius and depth of the tank
-#   VARIANT   molasses viscosity: low, central (default) or high
+#   VARIANT   molasses viscosity: low, central (default), high or one of the
+#             thin variants of set_step.sh (jan-sharp-exp2, jan-sharp-est,
+#             jul-bs78, jul-andrade)
 #   TANK_DY1  height of the first cell at the bottom [m] (default 0.05, the
 #             cell size up to y = 2.5 m, which is also the most; a thinner
 #             first cell grows by 1.2 per cell up to 0.05 m)
@@ -38,7 +40,8 @@ TEMPLATE="${ROOT_DIR}/tank"
 source "${SCRIPT_DIR}/case_lib.sh"
 
 usage() {
-    sed -n '3,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    # The header up to its closing rule, without the comment marks
+    sed -n '3,/^# ---/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'
     exit "${1:-0}"
 }
 

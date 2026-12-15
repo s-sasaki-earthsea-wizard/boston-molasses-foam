@@ -7,7 +7,8 @@
 #   [GROUND=granite] [GROUND_T=T] scripts/prepare_rest_case.sh DST [VARIANT]
 #
 #   DST       case directory to write (created; its results are left alone)
-#   VARIANT   molasses viscosity: low, central (default) or high
+#   VARIANT   molasses viscosity: low, central (default), high or one of the
+#             thin variants of set_step.sh
 #   REST_DY1  height of the first cell at the bottom [m] (default 1e-3, at
 #             most 0.05, the cell size away from the bottom)
 #   REST_DEPTH  depth of the layer [m] (default 0.6, below 0.9), moved to the
@@ -33,7 +34,8 @@ TEMPLATE="${ROOT_DIR}/verification/rest-layer"
 source "${SCRIPT_DIR}/case_lib.sh"
 
 usage() {
-    sed -n '3,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    # The header up to its closing rule, without the comment marks
+    sed -n '3,/^# ---/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'
     exit "${1:-0}"
 }
 

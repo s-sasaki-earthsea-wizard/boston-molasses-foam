@@ -16,7 +16,8 @@
 set -euo pipefail
 
 usage() {
-    sed -n '3,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    # The header up to its closing rule, without the comment marks
+    sed -n '3,/^# ---/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
