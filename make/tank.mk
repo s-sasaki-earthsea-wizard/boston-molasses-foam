@@ -13,8 +13,8 @@
 #               README with the default first cell
 #   readme-tank-thin  the same for README_THIN_DIRS, the seven 600 s wedges
 #               from 3.7 to 200 Pa s
-#   escape      smallest safe distance d_min(t_r) of a runner against the
-#               fronts of ESCAPE_DIRS (#16, post/escape.py)
+#   escape      boundary distance d_min(t_r) of a runner against the fronts
+#               of ESCAPE_DIRS: escape needs d > d_min (#16, post/escape.py)
 #   readme-escape  escape of README_THIN_DIRS to docs/escape/summary.json and
 #               docs/media/escape-{curve,runner}.svg (finished runs only)
 #
@@ -63,7 +63,7 @@ readme-tank: ## Plot fronts and depth profiles of README_TANK_DIRS to docs/media
 readme-tank-thin: ## Plot fronts and depth profiles of README_THIN_DIRS to docs/media/*-tank-thin.svg (finished runs only)
 	$(MAKE) --no-print-directory metrics METRICS_DIRS="$(README_THIN_DIRS)" METRICS_ARGS="$(README_THIN_ARGS)"
 
-escape: ## Smallest safe distance d_min(t_r) of a runner against the fronts of ESCAPE_DIRS (#16; host: uv)
+escape: ## Boundary distance d_min(t_r) of a runner against the fronts of ESCAPE_DIRS (#16; host: uv)
 	@for d in $(ESCAPE_DIRS); do test -f $$d/0/.stamp || { echo "Error: $$d has no results" >&2; exit 1; }; done
 	$(foreach d,$(ESCAPE_DIRS),$(call need_centres,$(d)))
 	uv run python -m post.escape $(ESCAPE_DIRS) $(ESCAPE_ARGS)

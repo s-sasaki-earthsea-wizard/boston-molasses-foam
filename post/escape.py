@@ -3,12 +3,13 @@
 A runner starts at a distance d from the face of the liquid column, at x0,
 waits for a reaction time t_r after the instant opening of the tank (t = 0 of
 the runs) and then runs straight away at a constant speed v. The runner is
-caught when the front x_f(t) reaches them, so the smallest safe distance is
+caught when the front x_f(t) reaches them, so they escape only if d > d_min,
 
     d_min = max_t [ x_f(t) - x0 - v max(0, t - t_r) ]
 
-and t* is the time of that maximum, when the front comes closest. The
-formula is taken as it stands: d_min is negative if the front never reaches
+d_min is the boundary distance: the front touches a runner who starts there
+at t*, the time of that maximum, when the front comes closest. The formula
+is taken as it stands: d_min is negative if the front never reaches
 x0 + v max(0, t - t_r) for any d >= 0.
 
 The front is known at the written times only and is taken as linear in
@@ -56,7 +57,7 @@ REACTION_CURVE = (0.0, 5.0)  # [s] span of the curve d_min(t_r)
 
 
 class Escape(NamedTuple):
-    """Smallest safe distance and the time the front comes closest.
+    """Boundary distance and the time the front comes closest.
 
     Attributes:
         distance: d_min [m].
@@ -99,6 +100,9 @@ def _check(times: np.ndarray, front: np.ndarray, x0: float, speed: float, reacti
 def min_safe_distance(times: np.ndarray, front: np.ndarray, x0: float, speed: float,
                       reaction_time: float = 0.0) -> Escape:
     """d_min and t* for a front written at ``times``.
+
+    The runner escapes only if they start farther than d_min; the front
+    touches a runner who starts at d_min at t*.
 
     Args:
         times: Written times [s], strictly increasing.
@@ -349,7 +353,7 @@ def plot_curves(runs: list[RunFronts], out: Path) -> None:
             if row == len(depths) - 1:
                 ax.set_xlabel("reaction time t_r [s]")
             if col == 0:
-                ax.set_ylabel("smallest safe distance d_min [m]")
+                ax.set_ylabel("boundary distance d_min [m]")
     axes[0, 0].set_xlim(*REACTION_CURVE)
     axes[0, 0].set_ylim(bottom=0)
     from matplotlib.patches import Patch
@@ -363,7 +367,7 @@ def plot_curves(runs: list[RunFronts], out: Path) -> None:
 
 
 def plot_runner(run: RunFronts, out: Path) -> None:
-    """Fronts of one run against the runners that just escape the front at ``CURVE_DEPTH``.
+    """Fronts of one run against the runners who start at d_min of the front at ``CURVE_DEPTH``.
 
     The time axis runs to ``RUNNER_END``, or further when a runner is touched
     later, so that both t* lie on it.
@@ -394,7 +398,8 @@ def plot_runner(run: RunFronts, out: Path) -> None:
     ax.set(xlim=(0, end), ylim=(0, None), xlabel="time [s]",
            ylabel="distance from the tank wall [m]")
     ax.grid(True, color=pp.GRIDLINE, linewidth=0.6)
-    ax.set_title(f"{run.label}; dots: t*, where the front comes closest", fontsize=9, color=pp.INK_SECONDARY)
+    ax.set_title(f"{run.label}; runners from d_min, touched by the front at t* (dots)", fontsize=9,
+                 color=pp.INK_SECONDARY)
     # Lower right: the fronts level off below the runners there
     ax.legend(loc="lower right", frameon=False, fontsize=8)
     _save(fig, [run], out)

@@ -49,7 +49,7 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `run-tank`      | Step 5 with the real tank in `TANK_DIR`: `TANK_GEOMETRY=wedge` or `slice` (see [the real tank](#the-real-tank)) |
 | `readme-tank`   | Plot the fronts and depth profiles of finished tank runs to `docs/media/*-tank.svg` |
 | `readme-tank-thin` | The same for the seven viscosities of the wedge to `docs/media/*-tank-thin.svg` |
-| `escape`        | Smallest safe distance d_min(t_r) of a runner against the fronts of `ESCAPE_DIRS` (#16; host: uv) |
+| `escape`        | Boundary distance d_min(t_r) of a runner against the fronts of `ESCAPE_DIRS` (#16; host: uv) |
 | `readme-escape` | `escape` of the seven wedges to `docs/escape/summary.json` and `docs/media/escape-*.svg` |
 | `cooling-runs`  | Run the 1D cooling column (#9); summary to `docs/cooling/summary.json`, figures to `docs/media/cooling-*.svg` (host: uv) |
 | `cooling-anim`  | Heat maps of the cooling column over 12 h (#12): frames, mp4 and GIF into `COOLING_ANIM_DIR` (host: uv + ffmpeg) |
@@ -752,13 +752,16 @@ first written time at which the outlet column holds alpha > 10⁻³ changes from
 How far from the tank did someone have to be to outrun the molasses?
 `post/escape.py` takes the front of a run and a runner who waits a reaction
 time t_r after the tank opens (t = 0 of the run), then runs straight away at
-a constant speed v. The smallest safe distance from the tank wall x0 is
+a constant speed v. The runner is caught when the front reaches them, so a
+runner who starts at a distance d from the tank wall x0 escapes only if
+d > d_min, with
 
     d_min = max over t of [ x_f(t) − x0 − v max(0, t − t_r) ]
 
-and t* is the time at which the front comes closest. The front is taken as
-linear between the written times (every 0.5 s), so the maximum is exact for
-that front. The inputs, agreed in
+d_min is the boundary: the front touches a runner who starts at d_min at t*,
+the time at which it comes closest. The front is taken as linear between the
+written times (every 0.5 s), so the maximum is exact for that front. The
+inputs, agreed in
 [#16](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/issues/16#issuecomment-7697640895):
 
 - v = 50 m / T₅₀ with T₅₀ = 7.4 s and 9.1 s, the mean 50 m times of men and
@@ -780,16 +783,19 @@ make escape ESCAPE_DIRS="case-..." ESCAPE_ARGS="--json out.json"   # other runs
 
 ![Distance from the tank wall against time for the central wedge: the fronts at 0.25 and 0.1 m rise to about 60 m by 6 s and level off; two runners wait 1.5 s at 30.8 and 36.0 m and then run away, each touching the 0.25 m front once, at 4.5 and 6 s](docs/media/escape-runner.svg)
 
-*The runners who just escape the front at 0.25 m of the central wedge
-(55 Pa s), t_r = 1.5 s. Each touches the front at t* (dots).*
+*The runners who start at d_min of the front at 0.25 m of the central wedge
+(55 Pa s), t_r = 1.5 s: the front touches each at t* (dots), and a runner who
+starts any farther escapes.*
 
-![Smallest safe distance against the reaction time from 0 to 5 s, for the seven viscosities, the fronts at 0.25 and 0.1 m and both runners: straight lines rising by v per second of reaction, the thin viscosities on top and close together, 200 Pa s far below](docs/media/escape-curve.svg)
+![Boundary distance against the reaction time from 0 to 5 s, for the seven viscosities, the fronts at 0.25 and 0.1 m and both runners: lines rising by v per second of reaction, the thin viscosities on top and close together, 200 Pa s far below; at 0.25 m the curves of 3.7 to 6.7 Pa s level off at about 56 m from 4.5 s and those of 200 Pa s bend from 3.5 s](docs/media/escape-curve.svg)
 
 *d_min(t_r) of the seven wedges, from 3.7 Pa s (lightest) to 200 Pa s
 (darkest); shaded: t_r from 0.2 to 2.5 s, dashed: 1.5 s.*
 
 d_min [m] at t_r = 1.5 s, in brackets at t_r = 0.2 and 2.5 s; after the
-semicolon t* at t_r = 1.5 s:
+semicolon t* at t_r = 1.5 s. Escaping needs a start farther than d_min, and
+the values are rounded to 0.1 m, so a value here can be up to 0.05 m short of
+the boundary: it is not a safe distance.
 
 | Wedge | mu0 [Pa s] | h ≥ 0.25 m, 50 m in 7.4 s | h ≥ 0.25 m, 9.1 s | h ≥ 0.1 m, 7.4 s | h ≥ 0.1 m, 9.1 s |
 |---|---|---|---|---|---|
@@ -803,12 +809,15 @@ semicolon t* at t_r = 1.5 s:
 
 The values come from `docs/escape/summary.json`, which also holds the curves.
 
-**The reaction time is the largest lever.** While the runner starts before
-t*, each second of t_r adds v × 1 s to d_min: from 0.2 to 2.5 s, 15.5 m
-(7.4 s) and 12.6 m (9.1 s) in every run. Once t_r passes the time at which a
-front is farthest, d_min stops growing: a runner who has not started yet only
-needs to stand beyond that farthest point (56.6 m from the wall for the front
-at 0.25 m at 3.7 Pa s, from t_r = 4.5 s).
+**Each second of reaction time adds v × 1 s.** While the runner starts
+before t*, d_min grows by v per second of t_r: from 0.2 to 2.5 s by 15.5 m
+(7.4 s) and 12.6 m (9.1 s) in every run. That is comparable to the whole
+range of viscosity, 3.7 to 200 Pa s (12.5 and 13.8 m for the front at
+0.25 m at t_r = 1.5 s), and less than the choice of the front at 3.7 Pa s
+(16.6 and 19.8 m between 0.25 and 0.1 m). Once t_r passes the time at which
+a front is farthest, d_min stops growing: a runner who has not started yet
+only needs to stand beyond that farthest point (56.6 m from the wall for the
+front at 0.25 m at 3.7 Pa s, from t_r = 4.5 s).
 
 **Below 20 Pa s the viscosity hardly matters for the front at 0.25 m.** At
 t_r = 1.5 s and 7.4 s, d_min is 33.8–36.4 m from 20 down to 3.7 Pa s, against
@@ -824,7 +833,7 @@ Limits of these numbers:
 - **The runner is not conservative.** A runner who accelerates from rest
   (v(t) = v_max (1 − e^(−t/τ)), τ = 1.2 s, fitted to the same T₅₀) is behind
   the constant-speed one at 2–6 s, where t* lies; on the central wedge at
-  t_r = 0 the front at 0.25 m then needs 2.7–3.6 m more
+  t_r = 0 the front at 0.25 m then needs 2.6–3.6 m more
   ([#16](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/issues/16#issuecomment-7697640895)).
   T₅₀ starts at the starting signal, so it includes a reaction of about
   0.17 s, which t_r then counts again (on the safe side).
