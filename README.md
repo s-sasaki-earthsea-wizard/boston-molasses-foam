@@ -726,8 +726,9 @@ bottom and leaves through the outlet at 200 m, faster the thinner the
 molasses: 0.99 % of the volume is gone by 600 s at 3.7 Pa s. Almost all of
 it leaves there: summed over the liquid fluxes written every 0.5 s, the
 outflow matches the volume lost, and the top, 20 m above the ground, takes at
-most 0.7 % of it. The thin variants cool by at most 0.008 K. The film and bed checks of the table above
-need a body 0.25 m deep and give nothing for them.
+most 0.7 % of it. The thin variants cool by at most 0.008 K. The film and
+bed checks of the table above need a body 0.25 m deep and give nothing for
+them.
 
 **Mesh check.** `jan-sharp-exp2` for 60 s with Δx halved:
 
