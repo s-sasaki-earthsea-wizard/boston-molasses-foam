@@ -112,11 +112,17 @@ def test_broadfoot_steindl_gives_the_table_of_the_wiki(ds: float, values: tuple)
     np.testing.assert_allclose(mu, values, rtol=0.02)
 
 
-def test_broadfoot_steindl_refuses_nonpositive_inputs() -> None:
+@pytest.mark.parametrize(("purity", "shear_rate"), [
+    (0.0, 10.0), (40.0, 0.0), (float("nan"), 10.0), (40.0, float("nan")), (float("inf"), 10.0),
+])
+def test_broadfoot_steindl_refuses_nonpositive_or_nonfinite_inputs(purity: float, shear_rate: float) -> None:
     with pytest.raises(ValueError):
-        broadfoot_steindl_viscosity(78.0, 0.0, 10.0, 10.0)
-    with pytest.raises(ValueError):
-        broadfoot_steindl_viscosity(78.0, 40.0, 10.0, 0.0)
+        broadfoot_steindl_viscosity(78.0, purity, 10.0, shear_rate)
+
+
+def test_broadfoot_steindl_thins_as_the_shear_rate_to_the_power_minus_0_16() -> None:
+    ratio = broadfoot_steindl_viscosity(78.0, 40.0, 10.0, 10.0) / broadfoot_steindl_viscosity(78.0, 40.0, 10.0, 1.0)
+    assert ratio == pytest.approx(10.0**-0.16, rel=1e-12)
 
 
 def test_thin_variants_lie_below_low() -> None:

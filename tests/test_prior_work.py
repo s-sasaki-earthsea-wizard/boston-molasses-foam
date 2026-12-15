@@ -71,6 +71,8 @@ def test_peak_speed_is_the_first_largest_and_ignores_nan() -> None:
     t_a, t_b = np.array([0.0, 1.0, 2.0, 3.0]), np.array([1.0, 2.0, 3.0, 4.0])
     assert peak_speed(t_a, t_b, np.array([NAN, 5.0, 7.0, 7.0])) == {"speed": 7.0, "start": 2.0, "end": 3.0}
     assert peak_speed(t_a, t_b, np.full(4, NAN)) is None
+    # An infinite speed is not finite either
+    assert peak_speed(t_a, t_b, np.array([10.0, np.inf, 7.0, -np.inf])) == {"speed": 10.0, "start": 0.0, "end": 1.0}
 
 
 def test_peak_speed_takes_rounding_noise_as_a_tie() -> None:

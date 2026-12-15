@@ -133,7 +133,7 @@ def peak_speed(t_a: np.ndarray, t_b: np.ndarray, u: np.ndarray, tolerance: float
     finite = np.isfinite(u)
     if not finite.any():
         return None
-    k = int(np.flatnonzero(finite & (u >= np.nanmax(u) - tolerance))[0])
+    k = int(np.flatnonzero(finite & (u >= np.max(u[finite]) - tolerance))[0])
     return {"speed": float(u[k]), "start": float(t_a[k]), "end": float(t_b[k])}
 
 

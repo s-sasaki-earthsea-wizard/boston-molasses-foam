@@ -120,7 +120,7 @@ def broadfoot_steindl_viscosity(
         Dynamic viscosity [Pa s], broadcast over ``dry_substance`` and
         ``temperature_c``.
     """
-    if purity <= 0.0 or shear_rate <= 0.0:
-        raise ValueError("purity and shear rate must be positive")
+    if not (np.isfinite(purity) and purity > 0.0 and np.isfinite(shear_rate) and shear_rate > 0.0):
+        raise ValueError("purity and shear rate must be positive and finite")
     ds_star = np.asarray(dry_substance, dtype=float) - 0.19 * (np.asarray(temperature_c, dtype=float) - 50.0)
     return a_r * purity**-1.3 * shear_rate**-0.16 * np.exp(3.7 * ds_star / (113.5 - ds_star))
