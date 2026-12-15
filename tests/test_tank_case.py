@@ -160,7 +160,7 @@ def test_changing_the_geometry_replaces_the_inputs(tmp_path: Path) -> None:
 
 # Settings checked by set_step.sh, after the inputs are built
 LATE_CHECKS = [
-    (("slice", "bogus"), {}, "viscosity variant must be low, central or high"),
+    (("slice", "bogus"), {}, "viscosity variant must be low, central, high"),
     (("slice",), {"GROUND": "concrete"}, "GROUND must be none or granite"),
     (("slice",), {"GROUND_T": "-5"}, "GROUND_T must be a positive number"),
 ]

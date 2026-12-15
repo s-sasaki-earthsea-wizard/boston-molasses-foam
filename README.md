@@ -48,6 +48,7 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `readme-step5`  | Plot the Step 5 fronts and depth profiles of finished runs to `docs/media/*-step5.svg` |
 | `run-tank`      | Step 5 with the real tank in `TANK_DIR`: `TANK_GEOMETRY=wedge` or `slice` (see [the real tank](#the-real-tank)) |
 | `readme-tank`   | Plot the fronts and depth profiles of finished tank runs to `docs/media/*-tank.svg` |
+| `readme-tank-thin` | The same for the seven viscosities of the wedge to `docs/media/*-tank-thin.svg` |
 | `cooling-runs`  | Run the 1D cooling column (#9); summary to `docs/cooling/summary.json`, figures to `docs/media/cooling-*.svg` (host: uv) |
 | `cooling-anim`  | Heat maps of the cooling column over 12 h (#12): frames, mp4 and GIF into `COOLING_ANIM_DIR` (host: uv + ffmpeg) |
 | `readme-cooling-gif` | `cooling-anim` + copy the GIF to `docs/media/cooling-heatmap.gif` |
@@ -72,7 +73,8 @@ cp -r case case-step4          # (without results)
 make run-step4 CASE_DIR=case-step4
 ```
 
-`run-stepN` also takes `MOLASSES_MU` (`low`, `central` or `high`; Steps 4–5),
+`run-stepN` also takes `MOLASSES_MU` (`low`, `central`, `high` or one of the
+four [thin variants](#verification-steps); Steps 4–5),
 `MESH_REFINE` (multiplies the cell numbers of the step's mesh, e.g. `2` or
 `0.5`; the grading keeps its shape) and `END_TIME` / `WRITE_INTERVAL`
 (override the step's `endTime` / `writeInterval` in `system/controlDict`).
@@ -120,7 +122,7 @@ services:
 │   ├── post.mk              # run-anim, anim, readme-gif, metrics, readme-fronts, readme-step5
 │   ├── cooling.mk           # cooling-runs, cooling-anim, readme-cooling-gif
 │   ├── verify.mk            # run-rest, rest-study, rest-check, readme-rest
-│   └── tank.mk              # run-tank, readme-tank
+│   └── tank.mk              # run-tank, readme-tank, readme-tank-thin
 ├── docker/
 │   ├── Dockerfile           # opencfd/openfoam-dev:2312 + project overrides
 │   ├── docker-compose.yml   # mounts the project root at /work
@@ -241,6 +243,13 @@ make run-tank TANK_GEOMETRY=slice TANK_DIR=case-tank-slice-central-dy50-600s
 make readme-tank     # docs/media/{fronts,profiles}-tank.svg from these four runs
 ```
 
+The four thin variants run in the wedge the same way, e.g.
+
+```bash
+make run-tank MOLASSES_MU=jan-sharp-exp2 TANK_DIR=case-tank-wedge-jan-sharp-exp2-dy50-600s
+make readme-tank-thin  # docs/media/{fronts,profiles}-tank-thin.svg from the seven wedges
+```
+
 Without `TANK_DIR` a run goes to `case-tank-<geometry>-<variant>`.
 
 | | `wedge` | `slice` |
@@ -301,6 +310,20 @@ derivations, the ranges and what was not verified; the sources are listed
   variants, selected with `MOLASSES_MU`: `low` (20 Pa s, 76 % dry
   substance), `central` (55 Pa s, 78 %, the default) and `high` (200 Pa s,
   80 %). All other properties, B included, are the same in the three.
+- Four thinner variants test the thin end of the January estimate and a
+  July what-if. They change only mu0: T0 and the temperatures stay those of
+  January, because a run cools by at most 0.013 K in 600 s and the start
+  viscosity sets the flow. Their names give the month and the source:
+
+  | `MOLASSES_MU`    | mu0 [Pa s] | Source |
+  |------------------|------------|--------|
+  | `jan-sharp-exp2` | 3.7        | Measured at 10 °C and 1.5 s⁻¹ (Sharp et al. 2016, experiment 2, read from the plot of their slides); 3.2 Pa s at 10 s⁻¹ with their n ≈ 0.93, kept as read |
+  | `jan-sharp-est`  | 6          | Lower end of Sharp et al.'s estimate at the collapse, 6–30 Pa s |
+  | `jul-bs78`       | 8.0        | Broadfoot & Steindl as for `central` (78 % dry substance), at 31.4 °C, the July start of the [column](#cooling-over-hours-1d-column); inside Shah's (2017) 6.6–17.8 Pa s at 30 °C |
+  | `jul-andrade`    | 6.7        | `central` carried from 10 to 31.4 °C by mu(T) with B = 8.5e3 K, as in the column; an extrapolation of a B fitted at 0–10 °C (B = 7e3–1.2e4 K would give 9.7–2.8 Pa s) |
+
+  Both January values are below `low` (20 Pa s). The thin variants were run
+  for [the real tank](#the-real-tank) only.
 - B = 8.5e3 K (Ea ≈ 71 kJ/mol) reproduces the threefold viscosity increase
   from 10 to 0 °C reported by Sharp et al. (2016).
 - rho, Cp and kappa come from sugar-industry correlations at 80 % solids and
@@ -650,6 +673,76 @@ the body rides on a film of air (first-cell alpha 0.04), a thin sheet reaches
 the outlet at 124.5 s, and 1.7 % of the volume is gone at 600 s; that mesh is
 not used.
 
+### The real tank: thinner molasses
+
+The four [thin variants](#verification-steps) in the wedge for 600 s, on the
+mesh of the runs above. The figures add `low`, `central` and `high`; the
+table repeats `low` (the others are in the table above):
+
+![Front position at a depth of 0.1 m over 600 s for seven viscosities: the four thin runs reach 126–139 m by 30 s and then stay or go back, the low, central and high runs advance to 95–123 m](docs/media/fronts-tank-thin.svg)
+
+*Front position (last column at least 0.1 m deep) of the seven wedges, from
+3.7 Pa s (lightest) to 200 Pa s (darkest).*
+
+![Depth profiles at 30, 120, 300 and 600 s: the thin runs are 0.13–0.17 m deep on the axis at 600 s and thin out to a long edge beyond 150 m](docs/media/profiles-tank-thin.svg)
+
+*Depth profiles h(x) of the seven wedges; x is the radius.*
+
+| Wedge | `jan-sharp-exp2` | `jan-sharp-est` | `jul-andrade` | `jul-bs78` | `low` |
+|---|---|---|---|---|---|
+| mu0 [Pa s] | 3.7 | 6 | 6.7 | 8.0 | 20 |
+| Farthest front at h = 0.25 m [m] (first at [s]) | 70.4 (4.5) | 71.9 (7.0) | 72.4 (7.0) | 73.9 (7.0) | 98.3 (12.5) |
+| Last written time with a column 0.25 m deep [s] | 9.5 | 10.0 | 10.0 | 10.5 | 355.0 |
+| Front at h = 0.1 m, t = 30 / 120 / 600 s [m] | 139 / 131 / 117 | 130 / 131 / 124 | 130 / 127 / 125 | 126 / 127 / 127 | 108 / 114 / 123 |
+| Farthest front at h = 0.1 m [m] (first at [s]) | 140.5 (20.5) | 132.3 (20.5) | 130.3 (25.0) | 127.8 (138.5) | 123.2 (593.5) |
+| Depth on the axis at 600 s, Huppert [m] | 0.13, 0.17 | 0.16, 0.20 | 0.16, 0.20 | 0.17, 0.21 | 0.23, 0.27 |
+| Volume lost by 600 s, 1 − V/V₀ | 0.99 % | 0.36 % | 0.28 % | 0.19 % | 0.069 % |
+| Outlet column first holds alpha > 10⁻³ [s] | 17 | 40 | 238 | – | – |
+| Time steps, CPU time | 21,857, 11,649 s | 22,296, 11,809 s | 20,187, 11,038 s | 21,916, 11,705 s | 20,338, 12,948 s |
+
+The values come from `make readme-tank-thin` (`post/metrics.py`); the farthest
+fronts and the last time with a column 0.25 m deep are taken from the front
+series that `post/metrics.py --json` writes (`front_x`, `front_x_thin`). The
+front speed over 3–8 s is left out, because the thin runs' front at 0.25 m
+stops advancing after 4.5–7 s.
+
+**The fronts stop measuring the reach.** The thin molasses thins below the
+depths of the fronts: by 10–11 s no column of the wedge is 0.25 m deep, and at
+600 s the axis is 0.13–0.17 m deep. The front at 0.1 m then goes back, at
+3.7 Pa s from 140.5 m at 20.5 s to 117.1 m at 600 s, while the edge of the
+layer keeps moving out (profiles above). So for the thin variants the front
+at 0.25 m follows the flow only until it is farthest, at 4.5–7 s, and the
+front at 0.1 m at most until it is first farthest, at 20.5–25 s from 3.7 to
+6.7 Pa s. At 8.0 Pa s that front stands at 127.3 m from 43 s on (one column
+farther, 127.8 m, at 138.5 s only) while the edge moves on. Neither gives the
+distance reached later. Early on, the thinner the molasses, the farther its
+front at 0.1 m: 126–139 m at 30 s against 108 m for `low`. The two July
+values, 6.7 and 8.0 Pa s, are at most 4.6 m apart in the front at 0.1 m, the
+two January values, 3.7 and 6 Pa s, at most 8.6 m.
+
+**Volume.** The volume is held to 0.002 % up to 10 s in the four runs. Then a
+dilute layer of molasses (alpha of the order of 10⁻³) runs ahead along the
+bottom and leaves through the outlet at 200 m, faster the thinner the
+molasses: 0.99 % of the volume is gone by 600 s at 3.7 Pa s. Almost all of
+it leaves there: summed over the liquid fluxes written every 0.5 s, the
+outflow matches the volume lost, and the top, 20 m above the ground, takes at
+most 0.7 % of it. The thin variants cool by at most 0.008 K. The film and
+bed checks of the table above need a body 0.25 m deep and give nothing for
+them.
+
+**Mesh check.** `jan-sharp-exp2` for 60 s with Δx halved:
+
+```bash
+make run-tank MOLASSES_MU=jan-sharp-exp2 TANK_REFINE_X=2 END_TIME=60 \
+    TANK_DIR=case-tank-wedge-jan-sharp-exp2-dy50-dx025
+```
+
+Halving Δx moves the front at 0.25 m by −0.9 to +2.9 % at the written times
+from 3 to 9.5 s, and the front at 0.1 m by −1.5 to +2.8 % from 3 to 60 s (at
+5 / 20 / 60 s: 84.5 / 139.6 / 137.0 m against 84.1 / 140.0 / 135.4 m). The
+first written time at which the outlet column holds alpha > 10⁻³ changes from
+17 s to 24 s.
+
 ## Animations
 
 ```bash
@@ -963,6 +1056,14 @@ cools the liquid.
   first cell, and the VOF runs leave out the heat exchange with the ground
   (#6; details on the wiki page
   [Air under the molasses](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/wiki/Air-under-the-molasses)).
+- **Fronts of a thin layer.** The fronts are the last columns 0.25 m and
+  0.1 m deep. Molasses of 8 Pa s and less spreads below both depths
+  in the wedge, so its fronts go back while the edge of the layer moves on,
+  and a dilute layer at the bottom leaves through the outlet at 200 m (up to
+  0.99 % of the volume by 600 s at 3.7 Pa s). For those runs the fronts hold
+  only for the first seconds (see
+  [thinner molasses](#the-real-tank-thinner-molasses)); a longer domain and a
+  measure of the edge would be needed for the distance reached later.
 - The vertical open boundary (`right`, `p_rgh = 0`) acts as a free overfall;
   fine for the supercritical dam-break front, not for subcritical outflow.
 - Air-side convection/turbulence and radiation are not modelled in the VOF

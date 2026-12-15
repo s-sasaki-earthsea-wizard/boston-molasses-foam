@@ -22,7 +22,7 @@ FoamFile
 // replaced in place, so keep one "key value;" per line.
 
 activeStep      1;
-viscosityVariant none;              // Steps 4-5 molasses viscosity: low, central, high
+viscosityVariant none;              // Steps 4-5 molasses viscosity: low, central, high, jan-*, jul-*
 
 phases          (water air);
 
