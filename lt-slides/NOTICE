@@ -1,0 +1,74 @@
+lt-slides/ of boston-molasses-foam
+
+This directory comes from lt-slide-template
+(https://github.com/s-sasaki-earthsea-wizard/lt-slide-template) at
+commit 811d0cffb8994fed0600fe9b8f001eb8bf34d4ed.
+
+lt-slide-template
+Copyright 2026 Syota Sasaki
+
+The slide styles, scripts and documents that come from lt-slide-template
+are licensed under the Apache License, Version 2.0, or (at your option)
+any later version. See LICENSE. The license covers those parts only,
+not the rest of boston-molasses-foam.
+
+The parts listed below are third-party works and keep their own terms.
+
+--------------------------------------------------------------------------
+reveal.js (slides-jp/vendor/reveal.js)
+--------------------------------------------------------------------------
+https://github.com/hakimel/reveal.js
+reveal.js 5.2.1: the dist/ and plugin/ directories of its npm release,
+unmodified, copied by scripts/update-reveal.sh.
+Copyright (C) 2011-2024 Hakim El Hattab, http://hakim.se, and reveal.js
+contributors
+Licensed under the MIT License; see slides-jp/vendor/reveal.js/LICENSE.
+
+The plugins bundle two other libraries, whose licenses the same script
+copies from their npm releases:
+
+highlight.js 11.9.0 (in plugin/highlight)
+  https://github.com/highlightjs/highlight.js
+  Copyright (c) 2006, Ivan Sagalaev.
+  Licensed under the BSD 3-Clause License; see
+  slides-jp/vendor/reveal.js/LICENSE-highlight.js.txt.
+marked 4.3.0 (in plugin/markdown and plugin/notes)
+  https://github.com/markedjs/marked
+  Copyright (c) 2018+, MarkedJS
+  Copyright (c) 2011-2018, Christopher Jeffrey
+  Licensed under the MIT License; it also carries the license of the
+  original Markdown (Copyright (c) 2004, John Gruber). See
+  slides-jp/vendor/reveal.js/LICENSE-marked.md.
+
+--------------------------------------------------------------------------
+Fonts (slides-jp/vendor/fonts)
+--------------------------------------------------------------------------
+Shippori Mincho B1
+  Copyright 2021 The Shippori Mincho Project Authors
+  (https://github.com/fontdasu/ShipporiMincho)
+Zen Maru Gothic
+  Copyright 2021 The Zen Maru Gothic Project Authors
+  (https://github.com/googlefonts/zen-marugothic)
+Licensed under the SIL Open Font License, Version 1.1; see
+slides-jp/vendor/fonts/OFL-ShipporiMinchoB1.txt and OFL-ZenMaruGothic.txt.
+The files are subsets holding only the glyphs the slides use, made by
+scripts/subset-fonts.sh from the TTFs in https://github.com/google/fonts.
+
+--------------------------------------------------------------------------
+Images (slides-jp/assets/images/)
+--------------------------------------------------------------------------
+title.png is a plain white placeholder made for this template. The
+other images (icon_circle.png and qrcode.png) are samples carried over
+from earlier talks and are not covered by the license above.
+
+--------------------------------------------------------------------------
+Figures of this talk (slides-jp/assets/results, slides-jp/assets/figures)
+--------------------------------------------------------------------------
+slides-jp/assets/results is a symlink to docs/media of
+boston-molasses-foam: the figures and animations of its README, drawn
+from its runs. slides-jp/assets/figures/setup.svg is a copy of
+images/overview/setup.svg of the boston-molasses-foam wiki at commit
+1c73a347bb9dc2310499c80af99c9d7507ca8523. They are not covered by the
+license above. The data and the works they draw on are credited in the
+section "Data credits" of the README of boston-molasses-foam, and on the
+source slides (出典) of the appendix.
