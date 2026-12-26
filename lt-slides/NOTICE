@@ -57,9 +57,10 @@ scripts/subset-fonts.sh from the TTFs in https://github.com/google/fonts.
 --------------------------------------------------------------------------
 Images (slides-jp/assets/images/)
 --------------------------------------------------------------------------
-title.png is a plain white placeholder made for this template. The
-other images (icon_circle.png and qrcode.png) are samples carried over
-from earlier talks and are not covered by the license above.
+title.jpg, the cover art of this talk, was generated with an
+image-generation AI for the speaker. The other images (icon_circle.png
+and qrcode.png) are samples carried over from earlier talks. None of
+these images is covered by the license above.
 
 --------------------------------------------------------------------------
 Photo of the aftermath (slides-jp/assets/images/molasses-flood-tank-scale.png)
