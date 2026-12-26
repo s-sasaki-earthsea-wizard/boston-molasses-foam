@@ -522,10 +522,11 @@
     content: none;
 }
 
+/* The band hides the bottom of the art, so the art is moved up a little. */
 .reveal .slides section .title-art {
     position: absolute;
     left: 0;
-    top: 0;
+    top: -44px;
     width: 1280px;
     height: 720px;
     max-width: none;
@@ -537,14 +538,14 @@
 .reveal .title-band {
     position: absolute;
     left: 0;
-    top: 528px;
+    top: 512px;
     width: 1280px;
-    height: 192px;
+    height: 208px;
     box-sizing: border-box;
-    padding: 26px 64px 0;
+    padding: 16px 64px 0;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
     background: var(--atlas-ground);
     border-top: 5px double #A8916A;
     text-align: left;
@@ -552,9 +553,9 @@
 
 .reveal .title-band h1 {
     margin: 0;
-    font-size: 54px;
+    font-size: 50px;
     font-weight: 800;
-    line-height: 1.25;
+    line-height: 1.22;
 }
 
 .reveal .title-band .title-sub {
