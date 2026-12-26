@@ -1408,6 +1408,14 @@ these numbers. The sources are listed on the wiki pages
 and [Molasses properties](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/wiki/Molasses-properties#references),
 and [above](#molasses-property-sources).
 
+The photo of the aftermath on the [slides](lt-slides/README.md)
+(`lt-slides/slides-jp/assets/images/molasses-flood-tank-scale.png`):
+["Boston Molasses Flood Aftermath (original tank scale superimposed)"](https://commons.wikimedia.org/wiki/File:Boston_Molasses_Flood_Aftermath_(original_tank_scale_superimposed).png)
+by Jacione, Wikimedia Commons,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), unmodified. It
+is a newspaper photograph of 1919 with the outline of the tank, estimated by
+its author, drawn on it.
+
 The runner of [the escape distance](#the-real-tank-escape-distance-16)
 (`post/escape.py`):
 

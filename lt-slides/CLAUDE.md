@@ -1,4 +1,4 @@
-# 糖蜜の洪水を計算で確かめる (トークのスライド)
+# 108年前の糖蜜の洪水をシミュレーションで確かめる (トークのスライド)
 
 ## プロジェクト概要
 
@@ -12,6 +12,7 @@ boston-molasses-foam の計算を話す、VRChat 物理学集会のトークの�
   `make talk-spread` (`spread.gif`) を流して作る。図の字は `.cache/fonts` の Zen Maru Gothic で描く (なければ `make talk-fonts` が取ってくる)
 - 本文では wedge を「円く広がる」、slice を「まっすぐ広がる」と呼ぶ。英語の図を載せるスライドにだけ対応を書く
 - 模式図 `slides-jp/assets/figures/setup.svg` (今のスライドでは使っていない) は wiki の `images/overview/setup.svg` (1c73a347bb9dc2310499c80af99c9d7507ca8523) の写し。wiki で直したら写し直す
+- 災害の写真 `slides-jp/assets/images/molasses-flood-tank-scale.png` は Wikimedia Commons の CC BY-SA 4.0 (Jacione)。元のファイルのまま使い、切り抜きや加工をしない (翻案になると継承の条件がかかる)
 - 出典は親の README の Data credits を一次情報とし、スライドの出典 (Appendix) と `NOTICE` にも書く
 - `LICENSE` (Apache-2.0) はテンプレートから来た部分にだけかかる (`NOTICE`)
 

@@ -24,6 +24,8 @@ The rules for writing the slides (size, chapters, parts, math in Markdown, the c
   It is not called `media`, as the `.gitignore` here ignores `media` and `docs`.
 - `slides-jp/assets/figures/front-speed.svg`, `leg-drag.svg` and `spread.gif` are drawn for the slides, with Japanese labels, from the same runs.
   `make talk-figures` and `make talk-spread` in the root of the repository write them (`post/talk_figures.py`, `post/spread.py`).
+- `slides-jp/assets/images/molasses-flood-tank-scale.png` is a photo from Wikimedia Commons by Jacione, under CC BY-SA 4.0 (see [NOTICE](NOTICE)).
+  It is the original file; keep it uncropped and unedited, as sharing an adapted version would fall under the same license.
 - `slides-jp/assets/figures/setup.svg`, the schematic of Steps 1–5, is a copy of `images/overview/setup.svg` of the wiki at commit `1c73a347bb9dc2310499c80af99c9d7507ca8523`.
   No slide uses it at the moment.
 - The numbers come from the README at `fbc221b65e87c040bf3e08f1a5572143ffc721d9` and the Overview-in-Japanese page of the wiki; the appendix slide 「数字と図の版」 says which.
