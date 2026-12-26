@@ -1,4 +1,4 @@
-# 糖蜜の洪水を計算で確かめる (トークのスライド)
+# 108年前の糖蜜の洪水をシミュレーションで確かめる (トークのスライド)
 
 ## プロジェクト概要
 
@@ -8,7 +8,11 @@ boston-molasses-foam の計算を話す、VRChat 物理学集会のトークの�
 - 数字は親リポジトリの README と wiki の Overview-in-Japanese から取る。どの版から取ったかは Appendix の「数字と図の版」に書く
 - 図は `slides-jp/assets/results` (親の `docs/media` への symlink) から読む。親で図を描き直すと、スライドの図も変わる。
   `.gitignore` が `media` と `docs` を無視するので、その名前のディレクトリやリンクを作らない (コミットから黙って抜ける)
-- 模式図 `slides-jp/assets/figures/setup.svg` は wiki の `images/overview/setup.svg` (1c73a347bb9dc2310499c80af99c9d7507ca8523) の写し。wiki で直したら写し直す
+- 日本語ラベルの図は `slides-jp/assets/figures` に置く。親のルートで `make talk-figures` (`front-speed.svg`、`leg-drag.svg`) と
+  `make talk-spread` (`spread.gif`) を流して作る。図の字は `.cache/fonts` の Zen Maru Gothic で描く (なければ `make talk-fonts` が取ってくる)
+- 本文では wedge を「円く広がる」、slice を「まっすぐ広がる」と呼ぶ。英語の図を載せるスライドにだけ対応を書く
+- 模式図 `slides-jp/assets/figures/setup.svg` (今のスライドでは使っていない) は wiki の `images/overview/setup.svg` (1c73a347bb9dc2310499c80af99c9d7507ca8523) の写し。wiki で直したら写し直す
+- 災害の写真 `slides-jp/assets/images/molasses-flood-tank-scale.png` は Wikimedia Commons の CC BY-SA 4.0 (Jacione)。元のファイルのまま使い、切り抜きや加工をしない (翻案になると継承の条件がかかる)
 - 出典は親の README の Data credits を一次情報とし、スライドの出典 (Appendix) と `NOTICE` にも書く
 - `LICENSE` (Apache-2.0) はテンプレートから来た部分にだけかかる (`NOTICE`)
 
@@ -40,8 +44,9 @@ boston-molasses-foam の計算を話す、VRChat 物理学集会のトークの�
 - **章とフッター。** 章の最初のスライドに `<!-- .slide: data-chapter="章名" -->` を書くと、次の章までがその章になる。
   フッター (章名・進捗バー・ページ番号) は `index.html` の `buildFooters` が作る。
   表紙は `class="title-slide"`、Appendix の扉は `class="divider" data-appendix="true"` (ここから先は章名だけ出す)
-- **表紙のイラスト** は `slides-jp/assets/images/title.png` を 16:9 の絵に差し替える (テンプレートでは白一色のプレースホルダー)。
-  下 192 px は題の帯で隠れる。
+- **表紙のイラスト** は `slides-jp/assets/images/title.jpg` (画像生成 AI で作った絵を 2560×1440、品質 90 の JPEG にしたもの。元の PNG は NAS の `slides-art/`)。
+  差し替えるときも、大きな PNG のまま入れない。絵は 44 px 上にずらして置いている (`custom-style.css` の `.title-art`)。
+  スライドの下 208 px は題の帯で隠れる。
   配色を絵に合わせるときは `custom-style.css` の `--atlas-*` 変数を変える (本文は地に対し 4.5:1 以上)
 - フォントは `slides-jp/vendor/fonts` に同梱したサブセット (見出し Shippori Mincho B1、本文 Zen Maru Gothic)。
   **スライドを書いたら `make fonts` を流す。** サブセットにない字はヒラギノで表示される (崩れはしない)

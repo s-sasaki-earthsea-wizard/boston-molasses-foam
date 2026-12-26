@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
-  <title>糖蜜の洪水を計算で確かめる</title>
+  <title>108年前の糖蜜の洪水をシミュレーションで確かめる</title>
 
   <link rel="stylesheet" href="vendor/reveal.js/dist/reset.css">
   <link rel="stylesheet" href="vendor/reveal.js/dist/reveal.css">
@@ -31,18 +31,18 @@
 <!-- .slide: class="title-slide" data-chapter="はじめに" -->
 
 <div class="title-plate">
-<img class="title-art" src="assets/images/title.png" alt="タイトルのイラスト（未定）">
+<img class="title-art" src="assets/images/title.jpg" alt="糖蜜が流れ出たあとの街のイラスト。裂けたタンクと高架鉄道の下で、緑の服の女の子がノートに書き留めている">
 <div class="title-band">
-<h1>糖蜜の洪水を計算で確かめる</h1>
+<h1>108年前の糖蜜の洪水を<br>シミュレーションで確かめる</h1>
 <div class="title-sub">
-<p class="subtitle">〜1919年ボストン、時速35マイルの波と冬の寒さ〜</p>
+<p class="subtitle">〜ボストン糖蜜災害の波の速さと冬の寒さ〜</p>
 <p class="byline">さめ ・ VRChat 物理学集会</p>
 </div>
 </div>
 </div>
 
 Note:
-ドラフト（2026-12-16）。題と副題は仮。表紙の絵は未定で、title.png は白のプレースホルダーのまま。
+108年前は、発表の日（2027-01-23）から数えた年数。
 数字は boston-molasses-foam の main fbc221b の README と Wiki から取った（Appendix の「数字と図の版」）。
 
 ---
@@ -99,6 +99,36 @@ Note:
 
 <!-- .slide: data-chapter="1919年のボストン" -->
 
+### ボストン糖蜜災害とは
+
+<div class="two-column">
+<div class="column-figure">
+<img class="figure" src="assets/images/molasses-flood-tank-scale.png" width="600" height="336" alt="1919年の災害のあとの白黒写真。一面に広がった糖蜜と、壊れた建物のがれき。壊れる前のタンクの大きさが赤い円柱の線で重ねてあり、幅 90 ft、高さ 50 ft と書いてある。左に高架鉄道の線路、手前に人だかりと車が見える">
+<p class="caption small">赤い線: 壊れる前のタンク（推定）<br>幅 90 ft = 27 m、高さ 50 ft = 15 m</p>
+</div>
+<div class="column-text dense">
+
+* 1919年1月15日の昼、港沿いの街で<strong>糖蜜の巨大なタンクが突然壊れた</strong>
+* 糖蜜は<strong>波になって街へ</strong>。高さ約&nbsp;4.6&nbsp;m、時速35マイル（約&nbsp;56&nbsp;km/h）と伝えられる
+* 建物が倒れ、高架鉄道も壊れた。<strong>21人が死亡、約150人が負傷した</strong>
+* 消防、警察、赤十字、海軍が、糖蜜の中を歩いて助け出した
+* 原因はタンクの構造の欠陥とされた
+
+</div>
+</div>
+
+<p class="credit">写真: <a href="https://commons.wikimedia.org/wiki/File:Boston_Molasses_Flood_Aftermath_(original_tank_scale_superimposed).png">Boston Molasses Flood Aftermath (original tank scale superimposed)</a>, Jacione, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, Wikimedia Commons（改変なし）<br>本文: Futterman, <i>Popular Science</i>, 2026-12-01 ／ Sohn, <i>HISTORY</i>, 2019（2025-05-27 更新）</p>
+
+Note:
+亡くなった人のいる事故。ここは淡々と話す。
+写真は災害のすぐ後に新聞（Globe）に載ったものに、Wikimedia Commons の Jacione さんがタンクの輪郭を重ねた図。輪郭の大きさと位置は、写っている人の背丈からの推定。
+高さは「15 フィートに達したと伝えられる」（reportedly）。時速35マイルと同じく、測った値ではない。
+人も馬も、倒れた建物と重い糖蜜に閉じ込められた。
+原因: 持ち主の会社（United States Industrial Alcohol 社）が責任を問われた。鋼板が薄すぎたことも、後の解析でわかっている。当時は発酵や爆弾という説もあった（HISTORY）。
+次のスライドは、日時・場所・タンクの寸法のまとめ。
+
+---
+
 ### 1919年1月15日、ボストン
 
 <div class="results-box nowrap-first">
@@ -108,15 +138,12 @@ Note:
 <tr><td>どこ</td><td>港沿い、ノースエンド地区のコマーシャル・ストリート</td></tr>
 <tr><td>タンク</td><td>鋼鉄製、直径 27.4 m（90 ft）、糖蜜の深さ 14.9 m（48 ft 10 in）</td></tr>
 <tr><td>量</td><td>およそ 8,800 m³（寸法からの計算）</td></tr>
-<tr><td>中身</td><td>ブラックストラップ糖蜜（工業用アルコールの原料）</td></tr>
+<tr><td>中身</td><td>ブラックストラップ糖蜜: 砂糖を取ったあとに残る、黒くて流れにくい液体。工業用アルコールの原料</td></tr>
 <tr><td>犠牲者</td><td>21人</td></tr>
 </table>
 </div>
 
 <p class="credit">寸法: <i>Engineering News-Record</i>, 1919-02-13, p. 353 ／ 中身: Fishwick (2018) ／ 犠牲者数: Futterman, <i>Popular Science</i>, 2026-12-01</p>
-
-Note:
-当時の写真を入れるなら、パブリックドメインか利用条件を提供元の規約ページで確かめ、credit を付ける（未定）。
 
 ---
 
@@ -149,15 +176,15 @@ Note:
 
 **崩壊から10分間: 流れ**
 
-* OpenFOAM の VOF 法、2次元
-* どこまで、どれくらいの速さで広がるか
+* OpenFOAM の VOF 法（次のスライド）
+* 最初の10秒の崩れ方と、10分後までの広がり
 
 </div>
 <div class="col-box-right">
 
 **その後の12時間: 冷え方**
 
-* 流れない糖蜜の層、1次元
+* 流れない糖蜜の層の、1次元の計算
 * いつ、どこで、どれくらい粘りが増すか
 
 </div>
@@ -175,52 +202,111 @@ Note:
 
 ---
 
+### OpenFOAM と VOF 法
+
+<div class="two-column">
+<div class="column-text dense">
+
+* <strong>OpenFOAM</strong>: 無料で公開されている流体計算ソフト
+  * 空間を細かいマス目（セル）に分ける
+  * セルごとに、質量と運動量のつり合いの式を解く
+  * 少しずつ時間を進めて、流れの速さや圧力を求める
+* <strong>VOF 法</strong>（Volume of Fluid）: 混ざらない液体と空気の境目を追う方法
+  * セルに「液体が占める割合 α」を持たせる
+  * α = 1 は液体、0 は空気。<strong>間の値のセルに液面がある</strong>
+
+</div>
+<div class="column-figure">
+<svg class="diagram" viewBox="0 0 448 300" width="448" height="300" role="img" aria-label="VOF 法の模式図。マス目ごとに液体の割合 α を書いてある。液面より下は 1、上は 0、液面の通るマスはその間の値">
+<rect x="2" y="224" width="74" height="74" fill="#6B3E1A" fill-opacity="0.72" stroke="#A79C88" stroke-width="1.5"/>
+<text x="39" y="270" font-size="25" font-weight="700" text-anchor="middle" fill="#FFFFFF">1</text>
+<rect x="76" y="224" width="74" height="74" fill="#6B3E1A" fill-opacity="0.72" stroke="#A79C88" stroke-width="1.5"/>
+<text x="113" y="270" font-size="25" font-weight="700" text-anchor="middle" fill="#FFFFFF">1</text>
+<rect x="150" y="224" width="74" height="74" fill="#6B3E1A" fill-opacity="0.72" stroke="#A79C88" stroke-width="1.5"/>
+<text x="187" y="270" font-size="25" font-weight="700" text-anchor="middle" fill="#FFFFFF">1</text>
+<rect x="224" y="224" width="74" height="74" fill="#6B3E1A" fill-opacity="0.72" stroke="#A79C88" stroke-width="1.5"/>
+<text x="261" y="270" font-size="25" font-weight="700" text-anchor="middle" fill="#FFFFFF">1</text>
+<rect x="298" y="224" width="74" height="74" fill="#6B3E1A" fill-opacity="0.54" stroke="#A79C88" stroke-width="1.5"/>
+<text x="335" y="270" font-size="25" font-weight="700" text-anchor="middle" fill="#FFFFFF">0.75</text>
+<rect x="372" y="224" width="74" height="74" fill="#6B3E1A" fill-opacity="0.18" stroke="#A79C88" stroke-width="1.5"/>
+<text x="409" y="270" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0.25</text>
+<rect x="2" y="150" width="74" height="74" fill="#6B3E1A" fill-opacity="0.72" stroke="#A79C88" stroke-width="1.5"/>
+<text x="39" y="196" font-size="25" font-weight="700" text-anchor="middle" fill="#FFFFFF">1</text>
+<rect x="76" y="150" width="74" height="74" fill="#6B3E1A" fill-opacity="0.72" stroke="#A79C88" stroke-width="1.5"/>
+<text x="113" y="196" font-size="25" font-weight="700" text-anchor="middle" fill="#FFFFFF">1</text>
+<rect x="150" y="150" width="74" height="74" fill="#6B3E1A" fill-opacity="0.54" stroke="#A79C88" stroke-width="1.5"/>
+<text x="187" y="196" font-size="25" font-weight="700" text-anchor="middle" fill="#FFFFFF">0.75</text>
+<rect x="224" y="150" width="74" height="74" fill="#6B3E1A" fill-opacity="0.18" stroke="#A79C88" stroke-width="1.5"/>
+<text x="261" y="196" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0.25</text>
+<rect x="298" y="150" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="335" y="196" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="372" y="150" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="409" y="196" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="2" y="76" width="74" height="74" fill="#6B3E1A" fill-opacity="0.54" stroke="#A79C88" stroke-width="1.5"/>
+<text x="39" y="122" font-size="25" font-weight="700" text-anchor="middle" fill="#FFFFFF">0.75</text>
+<rect x="76" y="76" width="74" height="74" fill="#6B3E1A" fill-opacity="0.18" stroke="#A79C88" stroke-width="1.5"/>
+<text x="113" y="122" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0.25</text>
+<rect x="150" y="76" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="187" y="122" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="224" y="76" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="261" y="122" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="298" y="76" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="335" y="122" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="372" y="76" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="409" y="122" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="2" y="2" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="39" y="48" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="76" y="2" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="113" y="48" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="150" y="2" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="187" y="48" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="224" y="2" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="261" y="48" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="298" y="2" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="335" y="48" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<rect x="372" y="2" width="74" height="74" fill="#6B3E1A" fill-opacity="0.00" stroke="#A79C88" stroke-width="1.5"/>
+<text x="409" y="48" font-size="25" font-weight="700" text-anchor="middle" fill="#2E2A24">0</text>
+<line x1="2" y1="76.0" x2="446" y2="298.0" stroke="#B9531D" stroke-width="5"/>
+</svg>
+<p class="caption small">セルごとの α（オレンジの線が液面）</p>
+</div>
+</div>
+
+<p class="credit">OpenFOAM: openfoam.com ／ VOF 法: Hirt & Nichols (1981)</p>
+
+Note:
+OpenFOAM は OpenCFD 社が中心になって開発しているオープンソースのソフト。
+標準のソルバ interFoam に、温度と μ(T)（温度で変わる粘度）を足したソルバ interThermalFoam を作って使った。
+1つのセルに速度は1つしかない（液体と空気が同じセルにいると、同じ速さで動く）。後で出てくる「糖蜜の下の空気」（Appendix）の伏線。
+
+---
+
 ### 粘度: 流れにくさ
 
 <div class="two-column">
 <div class="column-figure">
-<img class="figure" src="assets/results/viscosity-sources.svg" height="380" alt="糖蜜の粘度の出典と、このプロジェクトで使う7通りの粘度を並べた図">
+<img class="figure" src="assets/results/viscosity-sources.svg" height="350" alt="糖蜜の粘度の出典と、このプロジェクトで使う7通りの粘度を並べた図">
 <p class="credit">図: docs/media/viscosity-sources.svg（main fbc221b）</p>
 </div>
 <div class="column-text dense">
 
-* 水は 20 ℃ で 0.001 Pa·s
-* 1919年の糖蜜の記録はない
-* 10 ℃ の糖蜜を 3.7〜200 Pa·s の<strong>7通り</strong>で計算
+* <strong>Pa·s（パスカル秒）は粘度の単位</strong>。大きいほど流れにくい
+  * 水は 20 ℃ で 0.001 Pa·s
+* 1919年の糖蜜の記録はなく、<strong>見積もりは資料によってまちまち</strong>
   * 20・55・200: 砂糖業界の式
   * 3.7・6: Sharp らの測定と見積もり
   * 6.7・8.0: 7月の暑い日の値
+* だから1つに決めず、<strong>7通り</strong>で計算
 * 10 → 0 ℃ で粘度は約3倍
 
 </div>
 </div>
 
 Note:
+1 Pa·s は、厚さ 1 m の層の上面を毎秒 1 m でずらし続けるのに、1 m² あたり 1 N の力がいる粘度。
+7通りは、どれも 10 ℃ の計算に入れた値（3.7〜200 Pa·s、約50倍の幅）。
 20・55・200 Pa·s は low・central・high。固形分の濃さしだいで上下に約3倍変わる。
 3.7 Pa·s は 1.5 s⁻¹ での測定値（10 s⁻¹ なら 3.2 Pa·s）。
-
----
-
-### ダムブレイクと VOF 法
-
-<div class="two-column">
-<div class="column-figure">
-<img class="figure" src="assets/figures/setup.svg" height="420" alt="模式図。(a) 横から見た初期状態：左端の壁に接した液体の柱が、t = 0 で崩れて右へ広がる。(b) 2次元の断面 slice を上から見た図。(c) 円いタンクの軸対称 wedge を上から見た図">
-<p class="credit">模式図: Wiki images/overview/setup.svg（1c73a34）</p>
-</div>
-<div class="column-text dense">
-
-* タンクの壁が<strong>一瞬で消えた</strong>と仮定
-* セルごとに液体の割合 α を持つ（1 なら液体、0 なら空気）
-* <strong>1つのセルに速度は1つ</strong>
-* 標準のソルバ interFoam に、温度と μ(T) を足したソルバ interThermalFoam
-
-</div>
-</div>
-
-Note:
-「1つのセルに速度は1つ」は、後で出てくる「糖蜜の下の空気」（Appendix）の伏線。
-模式図は Step 1〜5 の寸法（液柱 12 m）。実タンクの寸法は次の章。
 
 ---
 
@@ -229,95 +315,158 @@ Note:
 <div class="results-box dense nowrap-first">
 <table>
 <tr><th>Step</th><th>液体</th><th>確かめること</th></tr>
-<tr><td>1</td><td>水</td><td>崩れ方が Ritter の解（摩擦なし、先端は $2\sqrt{gH}$）に合うか</td></tr>
+<tr><td>1</td><td>水</td><td>崩れ方が <strong>Ritter の解</strong>に合うか</td></tr>
 <tr><td>2–3</td><td>水</td><td>熱が液体と一緒に運ばれるか、粘度を温度で変えられるか</td></tr>
 <tr><td>4</td><td>糖蜜 3通り</td><td>粘りで波がどれだけ遅くなるか（20秒）</td></tr>
-<tr><td>5</td><td>糖蜜 3通り</td><td>10分間の広がりを Huppert の解と比べる</td></tr>
+<tr><td>5</td><td>糖蜜 3通り</td><td>10分間の広がりを <strong>Huppert の解</strong>と比べる</td></tr>
 <tr><td>実タンク</td><td>糖蜜 7通り</td><td>実寸の円いタンクで広がり方、走って逃げ切れる距離</td></tr>
 </table>
 </div>
 
-<div class="highlight-box">
+<div class="simple-box dense">
 
-一度に全部入れると、おかしな結果の原因を切り分けられない
+* <strong>Ritter の解</strong>: 摩擦のない液体が、仕切りを失って崩れるときの理論解
+* <strong>Huppert の解</strong>: 粘性抵抗が支配的になり、平らな床をゆっくり広がるときの理論解
 
 </div>
 
+Note:
+一度に全部入れると、おかしな結果が出たときに原因を切り分けられない。だから水の単純な計算から一つずつ足した。
+Ritter の解の先端の速さは 2√(gH)（H は液体の高さ）。Step 1〜5 は、まっすぐ広がる計算（液柱 12 m）。
+
 ---
 
-<!-- .slide: data-chapter="最初の10秒" -->
+<!-- .slide: data-chapter="最初の10秒: ダムブレイク" -->
 
-### 実際のタンクの寸法で: 2通りの広がり方
+### まずダムブレイク: 崩れる最初の10秒
 
-<svg class="diagram" viewBox="0 0 1100 340" width="1100" height="340" role="img" aria-label="上から見た2通りの計算。左の slice は、奥行き方向にどこまでも続く液柱が左右にだけ広がる。右の wedge は、円いタンクが四方に広がり、細い扇形だけを計算する">
-<defs><marker id="arrow-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A24"/></marker></defs>
-<text x="275" y="34" font-size="28" font-weight="700" text-anchor="middle" fill="#2E2A24">slice：まっすぐ広がる</text>
-<rect x="70" y="64" width="410" height="220" fill="#E3BE8A"/>
-<rect x="245" y="64" width="60" height="220" fill="#6B3E1A"/>
-<text x="275" y="182" font-size="24" text-anchor="middle" fill="#FFFFFF" writing-mode="vertical-rl">液柱</text>
-<line x1="238" y1="174" x2="105" y2="174" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-head)"/>
-<line x1="312" y1="174" x2="445" y2="174" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-head)"/>
-<text x="275" y="324" font-size="24" text-anchor="middle" fill="#2E2A24">奥行き方向にどこまでも同じ（長い堤）</text>
-<text x="820" y="34" font-size="28" font-weight="700" text-anchor="middle" fill="#2E2A24">wedge：円く広がる</text>
-<circle cx="820" cy="174" r="115" fill="#E3BE8A"/>
-<path d="M820,174 L913.0,106.4 A115,115 0 0 1 925.1,127.2 Z" fill="#B9531D" fill-opacity="0.45" stroke="#B9531D" stroke-width="3"/>
-<circle cx="820" cy="174" r="42" fill="#6B3E1A"/>
-<text x="820" y="182" font-size="24" text-anchor="middle" fill="#FFFFFF">タンク</text>
-<line x1="776" y1="174" x2="716" y2="174" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-head)"/>
-<line x1="820" y1="218" x2="820" y2="278" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-head)"/>
-<line x1="820" y1="130" x2="820" y2="70" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-head)"/>
-<line x1="864" y1="174" x2="924" y2="174" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-head)"/>
-<text x="942" y="104" font-size="24" fill="#B9531D">計算する扇形</text>
-<text x="820" y="324" font-size="24" text-anchor="middle" fill="#2E2A24">タンクが全周で一度に開く（ひらけた地面）</text>
+<div class="two-column">
+<div class="column-figure">
+<svg class="diagram" viewBox="0 0 644 344" width="644" height="344" role="img" aria-label="断面 A の模式図。タンクの中心から外へ切った縦の断面。左に半径 13.7 m、深さ 14.9 m の糖蜜があり、右端の壁が一瞬で消えて、重さで崩れて外へ広がる">
+<defs><marker id="arrow-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A24"/></marker></defs>
+<path d="M26,300 L26,284 Q471,285 583,300 Z" fill="#E3BE8A"/>
+<rect x="26" y="157" width="132" height="143" fill="#6B3E1A"/>
+<line x1="158" y1="149" x2="158" y2="300" stroke="#B9531D" stroke-width="5" stroke-dasharray="10 7"/>
+<line x1="26" y1="127" x2="26" y2="300" stroke="#2E2A24" stroke-width="3" stroke-dasharray="14 6 3 6"/>
+<line x1="4" y1="302" x2="640" y2="302" stroke="#2E2A24" stroke-width="5"/>
+<text x="92" y="223" font-size="26" font-weight="700" text-anchor="middle" fill="#FFFFFF">糖蜜</text>
+<text x="92" y="257" font-size="24" text-anchor="middle" fill="#FFFFFF">深さ14.9m</text>
+<text x="38" y="135" font-size="24" fill="#2E2A24">タンクの中心</text>
+<text x="174" y="181" font-size="26" font-weight="700" fill="#B9531D">壁が一瞬で消える</text>
+<path d="M172,219 Q268,227 308,266" fill="none" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-a)"/>
+<text x="330" y="246" font-size="24" fill="#2E2A24">重さで崩れ、外へ広がる</text>
+<text x="92" y="336" font-size="24" text-anchor="middle" fill="#2E2A24">半径13.7m</text>
+<text x="634" y="336" font-size="24" text-anchor="end" fill="#2E2A24">外へ →</text>
 </svg>
+<p class="caption">断面 A: タンクの中心から外へ切って、横から見た図</p>
+</div>
+<div class="column-text dense">
 
-<p class="caption">タンクは半径 13.7 m、糖蜜の深さ 14.9 m。地面は建物も道路もない平らな面</p>
+* <strong>ダムブレイク</strong>: せき止めていた液体が、仕切りを失って一気に崩れる流れ
+* 壁が<strong>一瞬で消えた</strong>と仮定して、あとは重さにまかせる
+* 計算するのは、横と高さの2次元
+
+</div>
+</div>
+
+<div class="highlight-box dense">
+
+この章は、崩れる<strong>最初の10秒</strong>の話。10分後までの広がりは次の章で
+
+</div>
 
 Note:
-wedge は 5° の扇形だけを計算する（図では見やすく広げてある）。どちらも 2次元（横と高さ）の計算。
-道幅の変わらない通りを流れたなら slice に、ひらけた場所なら wedge に近いはず。1919年の街並みは入っていない。
+実際のタンクがどれくらいの速さで裂けたのかは、記録が見つかっていない。
+地面は建物も道路もない平らな面。1919年の街並みは入っていない。
 
 ---
 
-### 崩れる最初の10秒（横から見た断面）
+### 動画: 断面 A で見る、崩れる10秒
 
 <img class="figure" src="assets/results/collapse-tank.gif" width="740" alt="タンクが崩れてからの10秒を横から見た動画。上が 55 Pa·s、下が 3.7 Pa·s の wedge で、縦と横の縮尺は同じ。高さ 15 m の糖蜜が崩れて広がり、4秒で深さ 2 m 未満、10秒で薄い層になって、深さ 0.1 m の先端はタンクの中心から 83 m と 119 m に届く。下のグラフは先端の速さで、3.7 Pa·s だけが2〜3.5秒のあいだ時速35マイルの線を超える">
 
-<p class="caption small">上: 55 Pa·s、下: 3.7 Pa·s（wedge、縦横同じ縮尺）。色は流れる速さ、▲ は深さ 0.1 m の先端</p>
+<p class="caption small">上: 55 Pa·s、下: 3.7 Pa·s（一番さらさら）。色は流れる速さ、▲ は深さ 0.1 m の先端。下のグラフは先端の速さ</p>
 
 Note:
+円いタンクから四方へ広がる計算（次のスライドの C）。縦と横の縮尺は同じ。
 本番は GIF ではなく mp4（collapse-1x.mp4、実時間 50 fps。NAS の case-tank-wedge-central-dy50-anim30/postProcessing/collapse/）にする予定。
 4秒で深さ 2 m 未満、10秒で薄い層。10秒の先端は中心から 83 m と 119 m。
 
 ---
 
-### 時速35マイルは出たか
+### 同じ断面から、広がり方を変えた2つの計算
 
-<div class="two-column">
-<div class="column-figure">
-<img class="figure" src="assets/results/front-speed-tank.svg" height="430" alt="先端の速さと時間の関係（12秒まで）。上が深さ 0.25 m、下が深さ 0.1 m の先端。wedge は1.5〜3.5秒のあいだに秒速 14〜17 m で一番速くなり、そのあと遅くなる。slice は秒速 20〜21 m に達し、1〜6秒のあいだ時速35マイルの線より上にいる">
-<p class="credit">図: docs/media/front-speed-tank.svg（main fbc221b）</p>
-</div>
-<div class="column-text dense">
+<svg class="diagram" viewBox="0 0 1180 430" width="1152" height="420" role="img" aria-label="A、B、C の関係。左の A は横から見た断面で、B と C に共通。右上の B は、A が奥行き方向にずっと続く場合を上から見た図で、左右にだけ広がる。右下の C は、A を中心のまわりに一周させた場合を上から見た図で、四方に広がる">
+<defs><marker id="arrow-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A24"/></marker></defs>
+<path d="M20,262 L20,250 Q239,250 294,262 Z" fill="#E3BE8A"/>
+<rect x="20" y="155" width="99" height="107" fill="#6B3E1A"/>
+<line x1="119" y1="147" x2="119" y2="262" stroke="#B9531D" stroke-width="5" stroke-dasharray="10 7"/>
+<line x1="20" y1="125" x2="20" y2="262" stroke="#2E2A24" stroke-width="3" stroke-dasharray="14 6 3 6"/>
+<line x1="6" y1="264" x2="306" y2="264" stroke="#2E2A24" stroke-width="4"/>
+<text x="6" y="66" font-size="28" font-weight="700" fill="#B9531D">A  断面（横から）</text>
+<text x="6" y="304" font-size="24" fill="#2E2A24">さっきの動画と同じ面。</text>
+<text x="6" y="336" font-size="24" fill="#2E2A24">計算するのはこの面だけ</text>
+<path d="M322,172 C370,172 366,102 412,102" fill="none" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<path d="M322,212 C370,212 366,322 412,322" fill="none" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<rect x="436" y="22" width="300" height="168" fill="#E3BE8A"/>
+<rect x="560" y="22" width="52" height="168" fill="#6B3E1A"/>
+<line x1="552" y1="56" x2="464" y2="56" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="620" y1="56" x2="708" y2="56" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="552" y1="156" x2="464" y2="156" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="620" y1="156" x2="708" y2="156" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="586" y1="106" x2="736" y2="106" stroke="#B9531D" stroke-width="6"/>
+<text x="744" y="115" font-size="26" font-weight="700" fill="#B9531D">A</text>
+<circle cx="586" cy="322" r="100" fill="#E3BE8A"/>
+<circle cx="586" cy="322" r="34" fill="#6B3E1A"/>
+<line x1="544" y1="322" x2="502" y2="322" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="586" y1="364" x2="586" y2="406" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="586" y1="280" x2="586" y2="238" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="556" y1="292" x2="527" y2="263" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="556" y1="352" x2="527" y2="381" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="616" y1="292" x2="645" y2="263" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="616" y1="352" x2="645" y2="381" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-r)"/>
+<line x1="586" y1="322" x2="686" y2="322" stroke="#B9531D" stroke-width="6"/>
+<text x="694" y="331" font-size="26" font-weight="700" fill="#B9531D">A</text>
+<text x="792" y="58" font-size="28" font-weight="700" fill="#2E2A24">B  まっすぐ広がる計算</text>
+<text x="792" y="98" font-size="24" fill="#2E2A24">A が奥行き方向にずっと続く。</text>
+<text x="792" y="131" font-size="24" fill="#2E2A24">左右にだけ広がる。</text>
+<text x="792" y="164" font-size="24" fill="#2E2A24">長い堤が崩れたときや、通りに近い</text>
+<text x="792" y="278" font-size="28" font-weight="700" fill="#2E2A24">C  円く広がる計算</text>
+<text x="792" y="318" font-size="24" fill="#2E2A24">A を中心のまわりに一周させる。</text>
+<text x="792" y="351" font-size="24" fill="#2E2A24">四方へ広がる。</text>
+<text x="792" y="384" font-size="24" fill="#2E2A24">円いタンクと、ひらけた場所に近い</text>
+</svg>
 
-* 一番速いときで秒速 14.2〜17.3 m（wedge）
-  * Sharp らの見積もり 15.5〜17.0 m/s と同じくらい
-* 秒速 15.6 m を超えるのは <strong>20 Pa·s 以下</strong>だけ
-  * 2〜3.5 秒のうちの 0.5〜1.5 秒
-* 55・200 Pa·s は一度も超えない
-* slice は 1〜6 秒ずっと超える
+<div class="highlight-box dense">
 
-<div class="highlight-box">
+さっきの動画は <strong>C（円く）</strong>。ここからは、B（まっすぐ）とも比べる
 
-重力だけで出る「最初の数秒のピーク」
-
-</div>
-
-</div>
 </div>
 
 Note:
-速さは 0.5 秒ごとに保存した先端（それまでで一番遠い位置）の差を 0.5 秒で割ったもの。1セル/0.5秒 = 1.02 m/s の刻みでしか出ない。
+A は B と C に共通の断面で、A だけの計算があるわけではない。別々の計算は B と C の2つ。
+B は英語の図や README で slice、C は wedge と呼んでいる。C は 5° の扇形だけを計算する。
+道幅の変わらない通りを流れたなら B に、ひらけた場所なら C に近いはず。
+
+---
+
+### 時速35マイルは出たか
+
+<img class="figure" src="assets/figures/front-speed.svg" width="965" alt="左: 先端の速さと時間の関係。まっすぐ広がる 55 Pa·s は1〜6秒のあいだ時速35マイルの線より上にいて、最高は 21.3 m/s。円く広がる 3.7 Pa·s は2〜3.5秒だけ線を超え、円く広がる 55 Pa·s は届かない。右: 一番速いときの速さを粘度ごとに並べた図。円く広がる計算では、3.7〜8 Pa·s が 17.3、20 Pa·s が 16.3 で線を超え、55 Pa·s は 15.2、200 Pa·s は 14.2 で届かない">
+
+<div class="dense">
+
+* 円く: 線を超えるのは粘度 <strong>20 Pa·s 以下</strong>だけ、しかも崩れて<strong>2〜3.5秒のあいだだけ</strong>
+* まっすぐ: 勢いが落ちにくく、1〜6秒のあいだ超え続ける
+
+</div>
+
+Note:
+図の見方: 黒い線が時速35マイル（15.6 m/s、当時の証言）。線より上なら「出た」。黄色い帯は Sharp らの見積もり（崩れ始めの速さ、15.5〜17.0 m/s）。
+左の図の「円く」2本は、さっきの動画の上（55）と下（3.7）と同じ条件の計算。右の図は、7通りの粘度と「まっすぐ」の、一番速いときの値だけを並べたもの。
+結論: 時速35マイルは、重力だけで出る「最初の数秒のピーク」。
+3.7〜8 Pa·s の 17.3 は帯の少し上、20 Pa·s の 16.3 は帯の中、55 と 200 は帯より下。ただし速さは 0.5 秒ごとの平均で、約 1.0 m/s の刻みでしか出ないので、帯との 0.3 m/s の差に意味はない。
+深さ 0.1 m の先端の速さ。深さ 0.25 m の先端で見ると、円くで超えるのは 8 Pa·s 以下の 0.5 秒間だけ。
 超えた時間の長さは確かでない: セルを半分にすると 3.7 Pa·s で2倍に延びた。ピークの速さは 0.5 m/s 以内しか変わらない。
 
 ---
@@ -327,14 +476,15 @@ Note:
 <div class="two-column">
 <div class="column-text dense">
 
-* 壊れた瞬間、タンクの壁から d の所にいた人
-* 驚いて <strong>1.5 秒</strong>立ち止まり、まっすぐ離れる向きに走る
-* 50 m を 7.4 秒 / 9.1 秒の速さで走り続ける（18歳の男女の平均）
+* 驚いて <strong>1.5 秒</strong>立ち止まり、そのあと走り出す
+* <strong>仮定: 一定の速さで、まっすぐ走り続ける（等速直線運動）</strong>
+  * 加速にかかる時間や曲がり角は入れていない。あまり現実的ではないが、単純にするため
+* 速さは 50 m を 7.4 秒 / 9.1 秒（18歳の男女の平均）
 * 深さ 0.25 m の先端に追いつかれたら捕まる
 
 </div>
 <div class="column-figure">
-<img class="figure" src="assets/results/escape-runner.svg" height="290" alt="55 Pa·s の wedge で、タンクの壁からの距離と時間の関係。先端は6秒ごろまでに約 60 m に達して止まりかける。2人の走者は 30.8 m と 36.0 m で 1.5 秒待ってから走り出し、それぞれ 4.5 秒と 6 秒に深さ 0.25 m の先端に一度だけ触れる">
+<img class="figure" src="assets/results/escape-runner.svg" height="270" alt="55 Pa·s の円く広がる計算で、タンクの壁からの距離と時間の関係。先端は6秒ごろまでに約 60 m に達して止まりかける。2人の走者は 30.8 m と 36.0 m で 1.5 秒待ってから走り出し、それぞれ 4.5 秒と 6 秒に深さ 0.25 m の先端に一度だけ触れる">
 <p class="credit">図: docs/media/escape-runner.svg（main fbc221b）、55 Pa·s</p>
 </div>
 </div>
@@ -342,6 +492,7 @@ Note:
 <p class="credit">50 m 走: 出典：「令和7年度体力・運動能力調査」（スポーツ庁）、表-1-3。7.40 秒と 9.12 秒を 7.4 秒と 9.1 秒に丸め、速さに換算したのはこのプロジェクト</p>
 
 Note:
+ここからは円く広がる計算（C）で考える。
 反応時間 1.5 秒は、不意を突かれた運転者がブレーキを踏むまでの時間（Green 2000）。幅は 0.2 秒（短距離のスタート）〜2.5 秒（道路設計のブレーキ反応時間）。
 走る人は最初から一定の速さ。止まった状態から加速する人だと、55 Pa·s・反応 0 秒で 2.6〜3.6 m 余計に要る（等速は安全側ではない）。
 
@@ -349,9 +500,33 @@ Note:
 
 ### 逃げ切れるかどうかの境目
 
+<div class="highlight-box dense">
+
+壊れた瞬間に、<strong>タンクの壁から何 m 離れていれば</strong>逃げ切れたか
+
+</div>
+
+<div class="two-column">
+<div class="column-figure">
+<svg class="diagram" viewBox="0 0 440 306" width="440" height="306" role="img" aria-label="表の数字の意味。タンクの壁から、壊れた瞬間に人が立っていた場所までの距離">
+<defs><marker id="arrow-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B9531D"/></marker><marker id="arrow-e" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A24"/></marker></defs>
+<line x1="0" y1="232" x2="440" y2="232" stroke="#2E2A24" stroke-width="5"/>
+<rect x="0" y="62" width="112" height="168" fill="#6B3E1A"/>
+<text x="56" y="154" font-size="26" font-weight="700" text-anchor="middle" fill="#FFFFFF">タンク</text>
+<line x1="112" y1="50" x2="112" y2="230" stroke="#B9531D" stroke-width="6"/>
+<text x="124" y="66" font-size="24" fill="#B9531D" font-weight="700">壁</text>
+<circle cx="330" cy="150" r="15" fill="#2E2A24"/>
+<path d="M330,166 L330,200 M330,200 L316,230 M330,200 L344,230 M330,176 L312,192 M330,176 L350,186" stroke="#2E2A24" stroke-width="7" stroke-linecap="round" fill="none"/>
+<line x1="122" y1="258" x2="322" y2="258" stroke="#B9531D" stroke-width="5" marker-start="url(#arrow-d)" marker-end="url(#arrow-d)"/>
+<text x="222" y="294" font-size="28" font-weight="700" text-anchor="middle" fill="#B9531D">表の数字 = この距離</text>
+<text x="330" y="118" font-size="24" text-anchor="middle" fill="#2E2A24">壊れた瞬間の位置</text>
+<line x1="366" y1="190" x2="428" y2="190" stroke="#2E2A24" stroke-width="5" marker-end="url(#arrow-e)"/>
+</svg>
+</div>
+<div class="column-text">
 <div class="results-box dense nowrap-table">
 <table>
-<tr><th>粘度 [Pa·s]</th><th>50 m を 7.4 秒の人</th><th>50 m を 9.1 秒の人</th></tr>
+<tr><th>粘度 [Pa·s]</th><th>50 m 7.4 秒の人</th><th>50 m 9.1 秒の人</th></tr>
 <tr><td>3.7</td><td>36.4 m</td><td>40.2 m</td></tr>
 <tr><td>6〜8.0</td><td>35.4〜35.9 m</td><td>39.1〜39.7 m</td></tr>
 <tr><td>20</td><td>33.8 m</td><td>38.5 m</td></tr>
@@ -359,16 +534,14 @@ Note:
 <tr><td>200</td><td>23.8 m</td><td>26.3 m</td></tr>
 </table>
 </div>
-
-<p class="caption">タンクの壁からの距離。反応時間 1.5 秒、深さ 0.25 m の先端。0.1 m の薄い先端まで数えると 3.7 Pa·s で 53.0 / 60.0 m</p>
-
-<div class="highlight-box dense">
-
-境目であって安全な距離ではない。反応時間 0.2 → 2.5 秒で 12.6〜15.5 m 増え、粘度の全範囲と同じくらい効く
-
+</div>
 </div>
 
+<p class="caption">これより近いと追いつかれる。境目であって、安全な距離ではない（反応時間 1.5 秒、深さ 0.25 m の先端）</p>
+
 Note:
+反応時間を 0.2 → 2.5 秒にすると 12.6〜15.5 m 増え、粘度の全範囲と同じくらい効く。
+0.1 m の薄い先端まで数えると 3.7 Pa·s で 53.0 / 60.0 m。
 表の値は README の escape distance の表（docs/escape/summary.json）から、反応時間 1.5 秒だけを抜いたもの。0.1 m 単位に丸めてあるので、境目より最大 0.05 m 短いこともある。
 20 Pa·s 以下では 0.25 m の先端でほとんど差がない: 先端が一番近づくのは崩れて 3.5〜4.5 秒、勢いで決まる時期だから。
 0.25 m と 0.1 m の差は先端の決め方によるもので、統計的な誤差の幅ではない。
@@ -377,50 +550,121 @@ Note:
 
 <!-- .slide: data-chapter="10分後" -->
 
+### 上から見た10分間の広がり
+
+<img class="figure" src="assets/figures/spread.gif" width="905" alt="タンクを上から見た10分間の動画。上の段は円く広がる計算で、左から 3.7、55、200 Pa·s。下の段はまっすぐ広がる計算。色が濃いほど深い。円く広がる糖蜜は最初の数十秒で広がり、その後はほとんど止まって見える。まっすぐ広がる糖蜜はずっと遠くまで進み、3.7 Pa·s は 400 m の端に届く">
+
+<p class="caption small">上の段が C、下の段が B で、縮尺は同じ。数字は深さ 0.1 m 以上の先端が届いた一番遠い距離（中心から）<br>「400 m〜」は計算した範囲の端に届いた印。その後の糖蜜は端から外へ流れ出ている</p>
+
+Note:
+最初の1分は5倍速、その後は50倍速。
+白い線がタンクの壁。点線は中心から 50 m ごと（まっすぐは 100 m ごと）。
+建物も道路もない平らな地面に広がった場合。1919年の街の浸水図ではない。
+まっすぐの 3.7 Pa·s は、約24秒で先端が端（400 m）に届く。600 秒までに 46 % が端から外へ出るので、その後の深さは実際より浅い。ほかの5本で外へ出るのは 1 % 以下。
+10分後（円く／まっすぐ）: 3.7 Pa·s は 140 m／400 m 以上、55 Pa·s は 110 m／347 m、200 Pa·s は 95 m／264 m。
+
+---
+
 ### 数十秒で平たい層に、その後は這うように
 
 <div class="two-column">
 <div class="column-figure">
 <img class="figure" src="assets/results/fronts-tank.svg" height="320" alt="先端（深さ 0.1 m 以上）の位置と時間の関係（600秒まで）。slice は 347 m まで進むが、wedge の3本は 95〜123 m で止まりかけ、どれも Huppert の軸対称の解（点線）の少し先にいる">
-<p class="credit">図: docs/media/fronts-tank.svg（main fbc221b）。先端は深さ 0.1 m</p>
+<p class="credit">図: docs/media/fronts-tank.svg（main fbc221b）。wedge = 円く、slice = まっすぐ</p>
 </div>
 <div class="column-text dense">
 
-* 10分後の先端は中心から <strong>110 m</strong>（wedge、55 Pa·s）
-  * タンクの壁から約 96 m
-  * slice なら 347 m
-* 深さは中心でも 0.23〜0.44 m（20〜200 Pa·s）
-* 円く広がると早く薄くなり、勢いを失う
+* <strong>最初の数十秒で一気に広がり、薄くなるほど急に遅くなる</strong>
+* 円く: 外へ行くほど面積が増えるので、早く薄くなって止まりかける
+* まっすぐ: 薄くなりにくく、ずっと遠くまで進む
+* 10分後の先端（55 Pa·s、中心から）
+  * 円く <strong>110 m</strong> ／ まっすぐ <strong>347 m</strong>
+* 残る深さは膝下ほど（円く、中心で 0.23〜0.44 m）
 
 </div>
 </div>
 
 Note:
+先端は深さ 0.1 m 以上の一番遠い位置。円くの 110 m は、タンクの壁からだと約 96 m。深さの幅は 20〜200 Pa·s。
 液体の量は計算の間ずっと 0.07 % 以内で保たれている。
 さらさらな4通り（3.7〜8.0 Pa·s）は Appendix。
 
 ---
 
-### 這う流れの法則（Huppert 1982）
+### ゆっくり広がる流れの法則（Huppert 1982）
 
-<div class="simple-box">
-
+<div class="two-column">
+<div class="formula-box"><div>
 $$ r_N(t) = 0.894 \left( \frac{g V^3 t}{3 \nu} \right)^{1/8} $$
-
+</div></div>
+<div class="column-figure dense" style="align-items: flex-start; gap: 2px">
+<div>r<sub>N</sub>: 先端の半径、t: 時間</div>
+<div>V: 体積、g: 重力加速度</div>
+<div>ν: 動粘度（粘度 ÷ 密度）</div>
+</div>
 </div>
 
 <div class="simple-box dense">
 
-* 粘い液体が平らな床を円く広がるときの理論解（V は体積、ν は動粘度）
+* 平らな床を円く広がる流れの、<strong>粘性抵抗が支配的な段階</strong>の理論解
 * 時間が2倍になっても、先端は 9 % しか伸びない
 * 粘度が10倍になっても、先端は 0.75 倍にしかならない
-* 計算の先端は Huppert の解に上から近づく: 30秒で 22〜33 % 先、10分で 7〜8 % 先（20〜200 Pa·s）
+* 計算の先端は、10分後に理論解の 7〜8 % 先（20〜200 Pa·s）
+
+</div>
+
+<div class="highlight-box dense">
+
+広がりを遅くするのは粘性。同じ粘性が、<strong>中にいる人の動きも遅くする</strong>
 
 </div>
 
 Note:
+計算の先端は理論解に上から近づく: 30秒で 22〜33 % 先、10分で 7〜8 % 先。
 9 % と 0.75 倍は指数 1/8 からの計算（2^(1/8) と 10^(-1/8)）。2次元（slice）なら指数は 1/5。
 崩壊の勢いの「貯金」が少しずつ消えていく途中、という言い方ができる。
+
+---
+
+### 今度は、その中を動く人の話: 田んぼの泥と糖蜜
+
+<div class="two-column">
+<div class="column-figure">
+<svg class="diagram" viewBox="0 0 490 372" width="490" height="372" role="img" aria-label="変形の速さとかかる力の関係の模式図。糖蜜は原点から伸びる直線で、弱い力でもゆっくり流れる。田んぼの泥は、降伏応力を超えるまで動かず、超えると流れる">
+<defs><marker id="arrow-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A24"/></marker><marker id="arrow-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3C5840"/></marker></defs>
+<rect x="60" y="202" width="400" height="128" fill="#3C5840" fill-opacity="0.10"/>
+<line x1="60" y1="330" x2="478" y2="330" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-y)"/>
+<line x1="60" y1="330" x2="60" y2="30" stroke="#2E2A24" stroke-width="4" marker-end="url(#arrow-y)"/>
+<text x="470" y="364" font-size="24" text-anchor="end" fill="#2E2A24">変形の速さ（動かす速さ）</text>
+<text x="34" y="186" font-size="24" text-anchor="middle" fill="#2E2A24" transform="rotate(-90 34 186)">かかる力（応力）</text>
+<path d="M60,202 L440,134" stroke="#3C5840" stroke-width="7" fill="none"/>
+<circle cx="60" cy="202" r="9" fill="#3C5840"/>
+<path d="M60,330 L412,56" stroke="#84430E" stroke-width="7" fill="none"/>
+<text x="76" y="164" font-size="26" font-weight="700" fill="#3C5840">田んぼの泥</text>
+<text x="372" y="54" font-size="26" font-weight="700" text-anchor="end" fill="#84430E">糖蜜</text>
+<line x1="262" y1="324" x2="262" y2="208" stroke="#3C5840" stroke-width="4" marker-start="url(#arrow-g)" marker-end="url(#arrow-g)"/>
+<text x="278" y="258" font-size="26" font-weight="700" fill="#3C5840">降伏応力</text>
+<text x="278" y="292" font-size="24" fill="#2E2A24">泥は動かない</text>
+</svg>
+<p class="credit">模式図。泥の性質: Coussot, Raynaud & Ancey (2003)</p>
+</div>
+<div class="column-text dense">
+
+* 計算では、10分後に膝下ほどの糖蜜が残る。逃げる人も助ける人も、その中で足を動かす
+* 似ているのは<strong>田んぼの泥</strong>。でも足を取るしくみは違う
+* <strong>泥</strong> = 水に<strong>土の粒子</strong>が混ざったもの
+  * 粒子どうしが支え合い、ある力までは固体のように動かない。この境目が<strong>降伏応力</strong>
+* <strong>糖蜜</strong> = 粒子の支えのない、粘性の高い液体
+  * <strong>降伏応力がない</strong>。弱い力でもゆっくり流れ、速く動かすほど抵抗が増える
+
+</div>
+</div>
+
+Note:
+つなぎ: 前のスライドまでは「粘性が流れをどう遅くするか」。ここからは「同じ粘性が、中にいる人の動きをどう遅くするか」。
+「膝下ほど」は、円く広がる計算の中心で 0.23〜0.44 m（20〜200 Pa·s）。さらさらな糖蜜だと 0.13〜0.17 m。
+糖蜜に降伏応力がないのは、ニュートン流体と仮定した話。冷えた糖蜜に降伏応力があるかは確かめていない（issue #19）。
+泥の「降伏応力」は測り方で値が変わり、性質そのものにも議論がある（Coussot ら）。ここでは大づかみな違いとして使う。
 
 ---
 
@@ -428,46 +672,46 @@ Note:
 
 <div class="results-box dense nowrap-first">
 <table>
-<tr><th></th><th>田んぼの泥</th><th>糖蜜</th></tr>
-<tr><td>性質</td><td>固さ（降伏応力）がある</td><td>固さはなく、粘るだけ</td></tr>
-<tr><td>足跡</td><td>穴が残る</td><td>流れ込んで平らに戻る</td></tr>
-<tr><td>足を抜く</td><td>急に上げると長靴を取られる</td><td>同じ。ゆっくりでないと抜けない</td></tr>
-<tr><td>動く</td><td>固さに打ち勝てばスポッと抜ける</td><td>速く動くほど重い</td></tr>
+<tr><th></th><th>田んぼの泥（降伏応力あり）</th><th>糖蜜（降伏応力なし）</th></tr>
+<tr><td>足跡</td><td>穴が残る。泥の重さだけでは降伏応力を超えず、崩れない</td><td>すぐ平らに戻る。自分の重さだけで流れ込む</td></tr>
+<tr><td>足を抜く</td><td>降伏応力を超える力がいる。超えればスポッと抜ける</td><td>ゆっくりなら抜ける。急ぐほど長靴を持っていかれる</td></tr>
+<tr><td>急いで歩く</td><td>一歩ごとに、決まった力がいる</td><td><strong>速く動くほど重くなる</strong>（次のスライド）</td></tr>
 <tr><td>転んだら</td><td>底に手をつけば笑い話</td><td>沈まないが、顔を上げる動きも遅くなる</td></tr>
 </table>
 </div>
 
-<p class="caption">糖蜜はニュートン流体と仮定した話。田んぼの泥の性質は一般論</p>
+<p class="caption">糖蜜はニュートン流体と仮定した話。田んぼの泥の側は一般論</p>
 
 Note:
 田んぼで転んだことのある人は？ から入る（Syota さんの農作業の手伝いの体験）。
+題の意味: 田んぼの長靴の感覚はそのままで、足跡だけが残らない。
 犠牲者のいる事故なので、笑いを取るのは田んぼの側まで。「転んだら」の行から調子を変える。
 
 ---
 
-### 速く動くほど重い
+### 速く動くほど、力は比例以上に重くなる
 
-<div class="results-box dense nowrap-table">
-<table>
-<tr><th>脚を動かす速さ</th><th>0.5 m/s</th><th>1 m/s</th><th>2 m/s</th></tr>
-<tr><td>55 Pa·s</td><td>7.4 kg重</td><td>19.9 kg重</td><td>55.3 kg重</td></tr>
-<tr><td>3.7 Pa·s</td><td>2.0 kg重</td><td>6.2 kg重</td><td>20.8 kg重</td></tr>
-</table>
+<div class="two-column">
+<div class="column-figure">
+<img class="figure" src="assets/figures/leg-drag.svg" height="430" alt="脚を動かす速さと抵抗の力の関係。55 Pa·s では 0.5、1、2 m/s で 7.4、19.9、55.3 kg重と、速さに比例する点線より急に増える。3.7 Pa·s では 1 m/s で 6.2、2 m/s で 20.8 kg重">
 </div>
+<div class="column-text dense">
 
-<p class="caption">脚1本の抵抗の概算: 太さ 12 cm の円柱。深さ 0.4 m は仮定（10分後の中心で 0.23〜0.44 m、20〜200 Pa·s）</p>
-
-<div class="simple-box dense">
-
-* 焦りの罠: 2倍の力を出しても、速さは約1.6倍（55 Pa·s）
-* 糖蜜（1430 kg/m³）は人体（約 1000 kg/m³）より重く、沈まない
+* 速さを<strong>2倍</strong>にすると、力は<strong>2.7〜2.8倍</strong>（55 Pa·s）
+* 焦りの罠: 2倍の力を出しても、速さは約1.6倍にしかならない
+* 糖蜜（1430 kg/m³）は人体（約 1000 kg/m³）より重いので、体は沈まない
 * でも転ぶと、浅くても命に関わる。うつ伏せだと顔を上げられない
 
 </div>
+</div>
+
+<p class="caption small">脚1本の概算: 太さ 12 cm の円柱を、深さ 0.4 m（仮定）の糖蜜の中で横に動かす</p>
 
 Note:
 抗力係数は無限円柱の近似式 C_D = 1 + 10 Re^(-2/3) で、水面の影響は無視。0.5 m/s で Re 1.6、2 m/s で Re 6.2（55 Pa·s）。
-さらさらな糖蜜は 10分後に中心でも 0.13〜0.17 m なので、深さ 0.4 m の脚の仮定は粘い場合だけ。
+比例以上になるのは、粘性の抵抗に、糖蜜を押しのける慣性の抵抗が加わるから。
+2倍の力で約1.6倍は、同じ式から（55 Pa·s、0.5〜2 m/s）。
+深さ 0.4 m は、10分後の中心の 0.23〜0.44 m（円く、20〜200 Pa·s）に合わせた。さらさらな糖蜜は 0.13〜0.17 m なので、この脚の仮定は粘度の高い場合だけ。
 糖蜜がやや擬塑性（速く動かすと粘度が下がる）という文献があり、「速いほど重い」は弱まる（Wiki Molasses properties）。
 
 ---
@@ -498,19 +742,27 @@ Note:
 </div>
 <div class="column-text dense">
 
-* 流れの計算の中では、糖蜜はほとんど冷えない（10分で 0.015 K 以下）
-* 流れない糖蜜の層、厚さ 2 cm〜1 m の6通り
-* 崩壊の 12:40 から12時間
-* 1919年1月15日（当日の気温）と7月15日（平年値）
-* 糖蜜は 12:40 の気温 + 5 ℃（1月 11.2 ℃、7月 31.4 ℃）
-* 240本を約20秒で計算
+* 冬と夏で、<strong>温度と日射の条件を変えて</strong>比べる
+* 流れない層（厚さ 2 cm〜1 m）を、崩壊の 12:40 から12時間
+
+<div class="results-box nowrap-table">
+<table>
+<tr><th></th><th>1919年1月15日</th><th>7月15日</th></tr>
+<tr><td>糖蜜（はじめ）</td><td>11.2 ℃</td><td>31.4 ℃</td></tr>
+<tr><td>石畳（はじめ）</td><td><strong>1 ℃</strong></td><td><strong>24 ℃</strong></td></tr>
+<tr><td>気温 12:40 → 0:40</td><td>6.2 → −0.6 ℃</td><td>26.5 → 21.4 ℃</td></tr>
+<tr><td>日の入り</td><td>16:35</td><td>19:20</td></tr>
+</table>
+</div>
 
 </div>
 </div>
 
-<p class="credit">気温・湿度・地温などの出典は Appendix の「出典（2）」</p>
+<p class="credit">気温は1月が当日の記録、7月が平年値。出典は Appendix の「出典（3）」</p>
 
 Note:
+糖蜜のはじめの温度は、12:40 の気温 + 5 ℃（APS のプレスリリース）。日射は太陽の高さから計算した値で、12:40 に1月 413、7月 949 W/m²。風（2 m/s）と快晴の空は同じ条件。
+流れの計算の中では、糖蜜はほとんど冷えない（10分で 0.015 K 以下）。
 田んぼの話の締め: 広がりが遅くなったのは冷えたからではなく、薄く広がって粘りと床の摩擦が勝ったから。そこで冷え方は別に計算する。
 12:40 は1965年の記述にある最初の火災報知の時刻（当日の新聞は「正午過ぎ」）。
 
@@ -518,13 +770,21 @@ Note:
 
 ### 底は、石畳に触れた瞬間に冷える
 
-<div class="simple-box"><div>
+<div class="two-column">
+<div class="formula-box"><div>
 $$ T_c = \frac{e_m T_m + e_g T_g}{e_m + e_g}, \quad e = \sqrt{k \rho c_p} $$
 </div></div>
+<div class="column-figure dense" style="align-items: flex-start; gap: 2px">
+<div>T<sub>c</sub>: 触れた境目の温度</div>
+<div>T<sub>m</sub>、T<sub>g</sub>: 触れる前の糖蜜、石畳の温度</div>
+<div>e: 熱浸透率（熱の奪いやすさ）</div>
+<div>k: 熱伝導率、ρ: 密度、c<sub>p</sub>: 比熱</div>
+</div>
+</div>
 
 <div class="simple-box dense">
 
-* 境目は、熱の奪いやすさ e（熱浸透率）で重み付けした温度（冬の金属が木より冷たいのと同じ）
+* 石畳の e は糖蜜の約2.3倍 → 境目は<strong>石畳の温度に 7 : 3 で寄る</strong>（冬の金属が木より冷たいのと同じ）
 * 1月: 糖蜜 11.2 ℃、花崗岩 1 ℃ → 底は一瞬で <strong>4.1 ℃</strong>、粘度 2.15 倍
 * 7月でも、底の粘度は 1.62 倍
 
@@ -537,7 +797,8 @@ $$ T_c = \frac{e_m T_m + e_g T_g}{e_m + e_g}, \quad e = \sqrt{k \rho c_p} $$
 </div>
 
 Note:
-花崗岩は糖蜜の2倍以上の勢いで熱を奪うので、境目の温度はすぐに石の側へ寄る。
+e_m は 953、e_g は 2177 J/(m²·K·s^0.5)。重みは石畳 0.70、糖蜜 0.30。添え字の m は molasses、g は ground。
+電気回路にたとえると、熱の抵抗 √(πt)/e が2つ直列につながった分圧回路で、T_c は真ん中の点の電圧。√t が約分で消えるので、T_c は時間によらない。
 ほかに、1月は日射が弱く日没が早いことも効く。地面の温度が一番効く不確かな入力（−0.5〜5 ℃ で 10 cm の層の 18:40 の倍率が 1.40〜1.87 倍）。
 
 ---
@@ -607,7 +868,7 @@ Note:
 
 <div class="simple-box dense">
 
-* 2次元。wedge は全周で一度に開き、建物も道路も港もない平らな地面
+* 2次元。円いタンクは全周で一度に開き、建物も道路も港もない平らな地面
 * 1919年の糖蜜の粘度は記録がない → 3.7〜200 Pa·s の幅で示す
 * 糖蜜の下に空気の層が残る（数値計算の作り物）。先端を数 % 遠くへ運んでいる可能性
 * 流れの計算の中では冷えない。冷え方は流れない層の1次元モデル
@@ -634,15 +895,15 @@ Note:
 <div class="summary-list">
 
 1. 時速35マイルは、重力だけで出る<strong>最初の数秒のピーク</strong>
-2. 数十秒で膝下ほどの層になり、あとは這うように広がる
-3. 冷えて固くなるのは、石畳に触れた底、日没後の表面、薄い層
-4. 逃げ切りの境目は、タンクの壁から 23.8〜40.2 m
+2. 逃げ切りの境目は、タンクの壁から 23.8〜40.2 m
+3. 数十秒で膝下ほどの層になり、あとは這うように広がる
+4. 冷えて固くなるのは、石畳に触れた底、日没後の表面、薄い層
 
 </div>
 
 Note:
-1 は 20 Pa·s 以下、崩れて 2〜3.5 秒のあいだ。2 は 10分で中心から 110 m（55 Pa·s の wedge、深さ 0.1 m の先端）。
-4 は反応時間 1.5 秒、深さ 0.25 m の先端、3.7〜200 Pa·s と2人の走者の幅。境目で、安全な距離ではない。
+1 は 20 Pa·s 以下、崩れて 2〜3.5 秒のあいだ。2 は反応時間 1.5 秒、深さ 0.25 m の先端、3.7〜200 Pa·s と2人の走者の幅。境目で、安全な距離ではない。
+3 は 10分で中心から 110 m（55 Pa·s の円く広がる計算、深さ 0.1 m の先端）。
 
 ---
 
@@ -650,7 +911,6 @@ Note:
 
 <div class="simple-box">
 
-* 上から見た10分間の広がりの動画
 * 冷えた糖蜜は「ふつうの液体」のままか（降伏応力の文献調査）
 * 温度で粘りが変わる液体の応用: 3D プリンタの樹脂
 
@@ -709,7 +969,7 @@ Note:
 
 * 35秒の先端は 74.9 m（200 Pa·s）〜137.4 m（3.7 Pa·s）
 * Sharp らの粘性のモデル 77 m と慣性のモデル 118 m に両側からまたがる
-* Ward の浸水面積を円にした半径は、どの wedge より手前
+* Ward の浸水面積を円にした半径は、どの計算の先端より手前
 * 建物、粘度、先端の測り方が違い、同じものの比較ではない
 
 </div>
@@ -754,23 +1014,36 @@ Sharp らと Ward の数字は、スライドの図や動画から読み取っ�
 
 ---
 
-### 出典（1）文献と記録
+### 出典（1）災害の記録と先行研究
 
 <div class="ref-list">
 
+* 被害と救助: Futterman, A. (2026). In 1919, a deadly wave of molasses killed 21 people. <i>Popular Science</i>, 1 December 2026; Sohn, E. (2019). Why the Great Molasses Flood Was So Deadly. <i>HISTORY</i>（2025-05-27 更新）
+* 写真: Jacione (2023). Boston Molasses Flood Aftermath (original tank scale superimposed). Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>（改変なし）。1919年の新聞写真にタンクの輪郭を重ねたもの
 * タンクの寸法: <i>Engineering News-Record</i>, 13 February 1919, p. 353
 * 場所と時刻: <i>Boston Daily Globe</i>, 16 January 1919; City of Boston, Public Works Department, <i>Annual Report</i> 1918
-* 犠牲者数: Futterman, A. (2026). In 1919, a deadly wave of molasses killed 21 people. <i>Popular Science</i>, 1 December 2026.
 * 糖蜜の種類と用途: Fishwick, T. (2018). <i>Loss Prevention Bulletin</i>, 264, 24–28.
 * Sharp, N., Kennedy, J., & Rubinstein, S. (2016). In a sea of sticky molasses: The physics of the Boston Molasses Flood. APS Division of Fluid Dynamics, abstract L27.00008; 発表スライド; APS press release <i>Molasses Creates a Stick Situation</i> (21 November 2016).
 * Ward, S. N. (2017). <i>Boston Molasses Flood.</i> Video.
-* Huppert, H. E. (1982). The propagation of two-dimensional and axisymmetric viscous gravity currents over a rigid horizontal surface. <i>J. Fluid Mech.</i>, 121, 43–58.
 
 </div>
 
 ---
 
-### 出典（2）気象と地面のデータ
+### 出典（2）流れの理論と計算の方法
+
+<div class="ref-list">
+
+* Huppert, H. E. (1982). The propagation of two-dimensional and axisymmetric viscous gravity currents over a rigid horizontal surface. <i>J. Fluid Mech.</i>, 121, 43–58.
+* VOF 法: Hirt, C. W., & Nichols, B. D. (1981). Volume of fluid (VOF) method for the dynamics of free boundaries. <i>J. Comput. Phys.</i>, 39(1), 201–225.
+* OpenFOAM（v2312 を使用）: https://www.openfoam.com/
+* 泥の降伏応力: Coussot, P., Raynaud, J. S., & Ancey, C. (2003). Combined MRI-rheometry determination of the behavior of mud suspensions. https://lhe.epfl.ch/conf/2003DFHM4.pdf
+
+</div>
+
+---
+
+### 出典（3）気象と地面のデータ
 
 <div class="ref-list">
 
@@ -784,7 +1057,7 @@ Sharp らと Ward の数字は、スライドの図や動画から読み取っ�
 
 ---
 
-### 出典（3）走る人
+### 出典（4）走る人
 
 <div class="ref-list">
 
@@ -800,10 +1073,11 @@ Sharp らと Ward の数字は、スライドの図や動画から読み取っ�
 <div class="simple-box dense">
 
 * 数字は boston-molasses-foam の main fbc221b の README と、Wiki の Overview-in-Japanese（2026-12-16 版）から
-* 図は docs/media の SVG と GIF（README の図のまま、ラベルは英語）。模式図 setup.svg は Wiki（1c73a34）
-* このスライドのための新しい流れの計算はしていない
+* 英語のラベルの図は docs/media から（README の図のまま）
+* 日本語の図と上から見た動画は、同じ計算からこのスライド用に描いた（make talk-figures、make talk-spread）
+* 新しく計算したのは、まっすぐ広がる 3.7 と 200 Pa·s の2本（main 4828163）。上から見た動画だけに使った
 * 脚の抵抗は概算（2026-12-15）。Huppert の解の 9 % と 0.75 倍は指数からの計算
-* スライドの作成には AI の支援を受けた
+* スライドの作成には AI の支援を受けた。表紙の絵は画像生成 AI で作った
 
 </div>
 
