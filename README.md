@@ -56,6 +56,10 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `run-tank-collapse` | Dense 0–30 s reruns, written every 0.02 s, of the wedges `central` and `jan-sharp-exp2` for the clip of the collapse (#13) |
 | `anim-collapse` | Side view of the collapse of `COLLAPSE_DIRS`, 0–10 s: frames, an mp4 in real time and one at half speed, and a GIF (host: uv + ffmpeg) |
 | `readme-collapse` | `anim-collapse` + copy the GIF to `docs/media/collapse-tank.gif` |
+| `talk-fonts`    | Fetch the fonts of the [slides](lt-slides/README.md) and subset them (`make -C lt-slides fonts`) |
+| `talk-figures`  | Figures of the slides, with Japanese labels, from the seven wedges and the central slice to `lt-slides/slides-jp/assets/figures/` (host: uv) |
+| `anim-spread`   | The real tank from above, 0–600 s, by viscosity, wedges and slices (#13): frames, mp4 and GIF in `SPREAD_OUT` (host: uv + ffmpeg) |
+| `talk-spread`   | `anim-spread` + copy the GIF to `lt-slides/slides-jp/assets/figures/spread.gif` |
 | `cooling-runs`  | Run the 1D cooling column (#9); summary to `docs/cooling/summary.json`, figures to `docs/media/cooling-*.svg` (host: uv) |
 | `cooling-anim`  | Heat maps of the cooling column over 12 h (#12): frames, mp4 and GIF into `COOLING_ANIM_DIR` (host: uv + ffmpeg) |
 | `readme-cooling-gif` | `cooling-anim` + copy the GIF to `docs/media/cooling-heatmap.gif` |
@@ -130,8 +134,9 @@ services:
 │   ├── post.mk              # run-anim, anim, readme-gif, metrics, readme-fronts, readme-step5
 │   ├── cooling.mk           # cooling-runs, cooling-anim, readme-cooling-gif, readme-viscosity
 │   ├── verify.mk            # run-rest, rest-study, rest-check, readme-rest
-│   └── tank.mk              # run-tank, readme-tank(-thin), escape, readme-escape, prior, readme-prior,
-│                            # run-tank-collapse, anim-collapse, readme-collapse
+│   ├── tank.mk              # run-tank, readme-tank(-thin), escape, readme-escape, prior, readme-prior,
+│   │                        # run-tank-collapse, anim-collapse, readme-collapse
+│   └── talk.mk              # talk-fonts, talk-figures, anim-spread, talk-spread
 ├── docker/
 │   ├── Dockerfile           # opencfd/openfoam-dev:2312 + project overrides
 │   ├── docker-compose.yml   # mounts the project root at /work
@@ -150,6 +155,8 @@ services:
 │   ├── plot.py              # panels (flow, temperature, depth, froude), layout
 │   ├── animate.py           # CLI: frames -> mp4 + GIF
 │   ├── collapse.py          # CLI: side view of the collapse of the real tank, runs stacked, with their front speeds
+│   ├── spread.py            # CLI: the real tank from above, wedges as discs and slices as strips, by viscosity
+│   ├── talk_figures.py      # CLI: figures of the slides (Japanese labels): front speeds, drag on a leg
 │   ├── metrics.py           # CLI: front, volume, bounds of reference runs; front and depth plots
 │   ├── escape.py            # boundary distance d_min(t_r) of a runner against the front (#16)
 │   ├── prior_work.py        # CLI: front speeds against the 35 mph, radii against Sharp et al. and Ward
@@ -1066,6 +1073,28 @@ is every fourth frame at 960 px and 12.5 fps, in real time, from the frame at
 11.52 s, 1.0 MB). Rendering twice gave the same bytes for the 501 frames, both
 mp4 files and the GIF (matplotlib and ffmpeg 6.1.1 of this host; other
 versions may differ).
+
+### The real tank: the spread from above (#13)
+
+This clip is made for the [slides](lt-slides/README.md), so its labels are
+Japanese. It shows the wedges (as discs) and the slices (as strips on both
+sides of the middle of the column) at 3.7, 55 and 200 Pa s over 0–600 s, all at
+one scale and with one scale of depth, in five classes from 0.01 m up.
+
+```bash
+# The slices at 3.7 and 200 Pa s; the other four runs are those of "The real tank"
+make run-tank TANK_GEOMETRY=slice MOLASSES_MU=jan-sharp-exp2 TANK_DIR=case-tank-slice-jan-sharp-exp2-dy50-600s
+make run-tank TANK_GEOMETRY=slice MOLASSES_MU=high           TANK_DIR=case-tank-slice-high-dy50-600s
+make anim-spread         # -> case-tank-wedge-jan-sharp-exp2-dy50-600s/postProcessing/spread/
+make talk-spread         # anim-spread + copy the GIF to lt-slides/slides-jp/assets/figures/spread.gif
+```
+
+The runs are 2D: the discs and strips repeat h(r, t) and h(x, t) around the
+axis and across, and no run computes the plan view itself. The first minute
+plays at 5 times real time and the rest at 50 times, which every frame states.
+The number next to each panel is the farthest the front has been so far at a
+depth of 0.1 m, from the axis or the middle of the column; "400 m〜" means that
+it has reached the end of the domain of the slice.
 
 ## Cooling over hours: 1D column
 

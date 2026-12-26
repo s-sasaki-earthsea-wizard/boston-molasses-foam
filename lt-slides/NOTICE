@@ -66,7 +66,9 @@ Figures of this talk (slides-jp/assets/results, slides-jp/assets/figures)
 --------------------------------------------------------------------------
 slides-jp/assets/results is a symlink to docs/media of
 boston-molasses-foam: the figures and animations of its README, drawn
-from its runs. slides-jp/assets/figures/setup.svg is a copy of
+from its runs. front-speed.svg, leg-drag.svg and spread.gif in
+slides-jp/assets/figures are drawn from the same runs by its
+post/talk_figures.py and post/spread.py. setup.svg there is a copy of
 images/overview/setup.svg of the boston-molasses-foam wiki at commit
 1c73a347bb9dc2310499c80af99c9d7507ca8523. They are not covered by the
 license above. The data and the works they draw on are credited in the
