@@ -104,12 +104,6 @@
     margin-bottom: -16px;
 }
 
-/* A line holding only <br> was a spacer between boxes; the flex gap does
- * that job now. */
-.reveal .slides > section > p:has(> br:only-child) {
-    display: none;
-}
-
 .reveal .slides > section > h3 {
     position: relative;
     margin: 0;
