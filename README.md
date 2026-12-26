@@ -1096,6 +1096,20 @@ The number next to each panel is the farthest the front has been so far at a
 depth of 0.1 m, from the axis or the middle of the column; "400 m〜" means that
 it has reached the end of the domain of the slice.
 
+| Farthest front at 0.1 m by 600 s | 3.7 Pa s | 55 Pa s | 200 Pa s |
+|----------------------------------|----------|---------|----------|
+| wedge [m]                        | 140      | 110     | 95       |
+| slice [m]                        | > 400    | 347     | 264      |
+
+At 3.7 Pa s the front of the slice reaches the end of the domain at about 24 s, and
+46 % of the liquid has left through it by 600 s: from then on the strip is
+shallower than an unbounded layer would be. The other five runs lose at most
+1 % (the wedge at 3.7 Pa s; the others keep their volume).
+
+The mp4 (1920 × 920 px, H.264) and the GIF (1080 px) hold the same 229 frames
+at 10 fps, the last one for 3 s. Rendering twice gave the same bytes for the
+frames, the mp4 and the GIF, with the versions of this host as above.
+
 ## Cooling over hours: 1D column
 
 The VOF runs cover the first 10 minutes, and they cannot tell how much the
