@@ -26,6 +26,7 @@ include make/cooling.mk
 include make/verify.mk
 include make/tank.mk
 include make/talk.mk
+include make/zenodo.mk
 
 .PHONY: help clean clean-all test
 

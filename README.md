@@ -68,6 +68,8 @@ so a fresh checkout goes from `make run-step4` to results in one command
 | `rest-study`    | `run-rest` for the first cells `REST_DY1S` (0.5, 1, 2 and 50 mm) in `case-rest-dy*` |
 | `rest-check`    | Compare the rest layers `REST_DIRS` with erfc and the 1D column on the same cells (host: uv) |
 | `readme-rest`   | `rest-check` of the `rest-study` runs to `docs/verification/rest-layer.json` and `docs/media/rest-layer.svg` |
+| `zenodo-list`, `zenodo-package`, `zenodo-verify` | Count, build and check the archives of the [Zenodo dataset](#dataset-on-zenodo) (host: uv) |
+| `zenodo-draft`, `zenodo-status`, `zenodo-publish` | Draft on Zenodo (default: its sandbox), compare it with the package, publish it |
 | `clean`         | Remove time directories, solver logs, `postProcessing/`              |
 | `clean-all`     | `clean` + mesh, `0/`, `build/` and wmake objects                     |
 | `test`          | Tests of `post/`, `cooling/` and `scripts/` (host: uv + pytest; no OpenFOAM) |
@@ -121,6 +123,30 @@ services:
       - /mnt/storage/boston-molasses-foam:/mnt/storage/boston-molasses-foam
 ```
 
+### Dataset on Zenodo
+
+The output of 27 runs is prepared for [Zenodo](https://zenodo.org/): Steps 1–5,
+the real tank, its mesh checks and the dense reruns for the animations. It is
+not published yet (#28). `zenodo/boston-molasses-foam-v1/` says which files go
+into it (`dataset.toml`) and holds the
+[README of the record](zenodo/boston-molasses-foam-v1/README.md), its metadata
+and the revision, settings and CPU time of every run (`run-info.json`).
+Packaging and upload are done by
+[zenodo-dataset-publisher](https://github.com/s-sasaki-earthsea-wizard/zenodo-dataset-publisher),
+which describes the tokens it needs.
+
+```bash
+mkdir -p /mnt/storage/boston-molasses-foam/dist     # the package takes about 30 GB
+ln -s /mnt/storage/boston-molasses-foam/dist dist
+make zenodo-list                                    # ZENODO_ROOT=<dir> if the case-* are elsewhere
+make zenodo-package                                 # the documents must be committed
+make zenodo-verify
+make zenodo-draft                                   # on the sandbox; ZENODO_ENV=production for Zenodo
+make zenodo-publish ZENODO_ENV=production CONFIRM=<id> SUMS_SHA256=<sha256>   # cannot be undone
+```
+
+Tag the packaged commit `dataset-v1.0.0`: the record links to that tag.
+
 ## Layout
 
 ```text
@@ -137,7 +163,8 @@ services:
 │   ├── verify.mk            # run-rest, rest-study, rest-check, readme-rest
 │   ├── tank.mk              # run-tank, readme-tank(-thin), escape, readme-escape, prior, readme-prior,
 │   │                        # run-tank-collapse, anim-collapse, readme-collapse
-│   └── talk.mk              # talk-fonts, talk-figures, anim-spread, talk-spread
+│   ├── talk.mk              # talk-fonts, talk-figures, anim-spread, talk-spread
+│   └── zenodo.mk            # zenodo-list, -package, -verify, -draft, -status, -publish
 ├── docker/
 │   ├── Dockerfile           # opencfd/openfoam-dev:2312 + project overrides
 │   ├── docker-compose.yml   # mounts the project root at /work
@@ -181,6 +208,7 @@ services:
 ├── docs/prior/              # summary.json of the front speeds and radii against the prior work
 ├── docs/verification/       # rest-layer.json, the comparison of the rest layer
 ├── lt-slides/               # slides of the talk (reveal.js, in Japanese); figures through a symlink to docs/media
+├── zenodo/                  # the dataset of the runs on Zenodo: what goes into it, its README and metadata
 ├── verification/rest-layer/ # flat layer at rest: 0.orig/, blockMeshDict, setFieldsDict
 ├── tank/                    # real tank: setFieldsDict; wedge/ with its blockMeshDict and 0.orig/
 ├── tests/                   # pytest: post/ on small synthetic cases, mesh and 0/ stamps of the case scripts,
@@ -1465,7 +1493,7 @@ Copyright 2026 Syota Sasaki, except for the parts of others named below.
 | The solver, `solver/interThermalFoam/` | [GPL-3.0-or-later](solver/interThermalFoam/COPYING) |
 | The OpenFOAM dictionaries and fields in `case/`, `tank/` and `verification/rest-layer/` | [GPL-3.0-or-later](solver/interThermalFoam/COPYING) |
 | Figures and animations: `docs/media/`, `lt-slides/slides-jp/assets/figures/` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Text: this README, `lt-slides/README.md` and the text of the slides in `lt-slides/slides-jp/index.html` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Text: this README, `lt-slides/README.md`, the text of the slides in `lt-slides/slides-jp/index.html` and the documents of the dataset in `zenodo/` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 - **The solver** is derived from interFoam of OpenFOAM v2312, copyright of the
   OpenFOAM Foundation and OpenCFD Ltd. (see the header of
@@ -1476,6 +1504,8 @@ Copyright 2026 Syota Sasaki, except for the parts of others named below.
   files carry no license text of their own. They are part of OpenFOAM, whose
   source files state the GPL, version 3 or later, so the adapted files stay
   under it as well.
+- **The dataset on Zenodo** is under CC BY 4.0, except the dictionaries in its
+  archives, which are those of `case/` and `tank/` (GPL-3.0-or-later).
 - **Parts of others in `lt-slides/`** keep their own terms: reveal.js and its
   plugins, the fonts and the photo of the aftermath (CC BY-SA 4.0).
   [`lt-slides/NOTICE`](lt-slides/NOTICE) lists them, and the images that no
