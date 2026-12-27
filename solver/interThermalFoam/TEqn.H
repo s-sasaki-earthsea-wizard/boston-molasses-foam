@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Mixture energy equation in temperature form:
 //
 //     ddt(rhoCp, T) + div(rhoCpPhi, T) = laplacian(kappaEff, T)

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Mixture viscosity update:
 //
 //     mu1(T) = mu0*exp(B*(1/T - 1/T0))            (Andrade/Arrhenius)

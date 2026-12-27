@@ -125,6 +125,7 @@ services:
 
 ```text
 .
+├── LICENSE                  # Apache-2.0; the solver, the case dictionaries, the figures and the text differ (see License)
 ├── Makefile                 # includes make/*.mk, help/clean/test targets
 ├── pyproject.toml, uv.lock # Python environment of post/ and cooling/ (uv)
 ├── make/
@@ -185,6 +186,7 @@ services:
 ├── tests/                   # pytest: post/ on small synthetic cases, mesh and 0/ stamps of the case scripts,
 │                            # cooling/ against closed-form solutions, its heat budget and the scenario runs
 ├── solver/interThermalFoam/
+│   ├── COPYING              # GPL-3.0, the licence of the solver and of the case dictionaries
 │   ├── Make/{files,options}
 │   ├── interThermalFoam.C   # time loop
 │   ├── createFields.H       # interFoam fields + T, rhoCp, kappa, muEff
@@ -1452,3 +1454,31 @@ The runner of [the escape distance](#the-real-tank-escape-distance-16)
 - Brake reaction time of 2.5 s of the stopping sight distance: AASHTO,
   *A Policy on Geometric Design of Highways and Streets*, as applied in the
   Texas Department of Transportation *Roadway Design Manual*, 4.11.1.
+
+## License
+
+Copyright 2026 Syota Sasaki, except for the parts of others named below.
+
+| Part | License |
+|------|---------|
+| Everything not listed below: `post/`, `cooling/`, `scripts/`, `make/`, `docker/`, `tests/`, … | [Apache-2.0](LICENSE) |
+| The solver, `solver/interThermalFoam/` | [GPL-3.0-or-later](solver/interThermalFoam/COPYING) |
+| The OpenFOAM dictionaries and fields in `case/`, `tank/` and `verification/rest-layer/` | [GPL-3.0-or-later](solver/interThermalFoam/COPYING) |
+| Figures and animations: `docs/media/`, `lt-slides/slides-jp/assets/figures/` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Text: this README, `lt-slides/README.md` and the text of the slides in `lt-slides/slides-jp/index.html` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+- **The solver** is derived from interFoam of OpenFOAM v2312, copyright of the
+  OpenFOAM Foundation and OpenCFD Ltd. (see the header of
+  `interThermalFoam.C`), so it stays under the license of OpenFOAM.
+- **The dictionaries** of `case/` are adapted from the tutorial
+  `multiphase/interFoam/laminar/damBreak/damBreak` of OpenFOAM v2312, and
+  those of `tank/` and `verification/rest-layer/` from `case/`. The tutorial
+  files carry no license text of their own. They are part of OpenFOAM, whose
+  source files state the GPL, version 3 or later, so the adapted files stay
+  under it as well.
+- **Parts of others in `lt-slides/`** keep their own terms: reveal.js and its
+  plugins, the fonts and the photo of the aftermath (CC BY-SA 4.0).
+  [`lt-slides/NOTICE`](lt-slides/NOTICE) lists them, and the images that no
+  license here covers (`title.jpg`, `icon_circle.png`, `qrcode.png`).
+- **Third-party data** behind the figures and the inputs keep their own terms;
+  see [Data credits](#data-credits).
