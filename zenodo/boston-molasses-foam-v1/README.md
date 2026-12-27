@@ -63,7 +63,7 @@ The runs marked * are older and recorded none.
 For them the table gives a commit whose inputs are byte for byte those of the run; `run-info.json`, copied into `PROVENANCE.json`, gives the full hashes and the settings.
 The solver did not change over the whole series.
 
-The record also holds this file, `PROVENANCE.json` (the runs, the packaging, and the size and sha256 of every archive) and `SHA256SUMS`.
+The record also holds this file, `LICENSE-GPL-3.0.txt` (see [License](#license)), `PROVENANCE.json` (the runs, the packaging, and the size and sha256 of every archive) and `SHA256SUMS`.
 
 ### Inside an archive
 
@@ -174,7 +174,7 @@ tar -xf case-step4-central.tar
 ## License
 
 The dataset is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), © 2026 Syota Sasaki, with one exception.
-The input dictionaries in `0.orig/`, `system/`, `constant/g` and `constant/transportProperties` are adapted from the damBreak tutorial of OpenFOAM v2312 and are licensed under [GPL-3.0-or-later](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/blob/dataset-v1.0.0/solver/interThermalFoam/COPYING).
+The input dictionaries in `0.orig/`, `system/`, `constant/g` and `constant/transportProperties` are adapted from the damBreak tutorial of OpenFOAM v2312 and are licensed under GPL-3.0-or-later; `LICENSE-GPL-3.0.txt` has its text.
 
 The sources of the molasses properties are listed in the [README of the repository](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/blob/dataset-v1.0.0/README.md#molasses-property-sources).
 

@@ -1505,7 +1505,8 @@ Copyright 2026 Syota Sasaki, except for the parts of others named below.
   source files state the GPL, version 3 or later, so the adapted files stay
   under it as well.
 - **The dataset on Zenodo** is under CC BY 4.0, except the dictionaries in its
-  archives, which are those of `case/` and `tank/` (GPL-3.0-or-later).
+  archives, which are those of `case/` and `tank/` (GPL-3.0-or-later). The
+  record holds a copy of the GPL.
 - **Parts of others in `lt-slides/`** keep their own terms: reveal.js and its
   plugins, the fonts and the photo of the aftermath (CC BY-SA 4.0).
   [`lt-slides/NOTICE`](lt-slides/NOTICE) lists them, and the images that no

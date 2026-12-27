@@ -42,6 +42,17 @@ def test_the_version_is_the_same_everywhere() -> None:
     assert links and set(links) == {tag}
 
 
+def test_the_text_of_the_gpl_is_on_the_record() -> None:
+    extra = CONFIG["documents"]["extra"]
+    assert list(extra) == ["LICENSE-GPL-3.0.txt"]
+    text = (DATASET / extra["LICENSE-GPL-3.0.txt"]).read_text(encoding="utf-8")
+    assert text.split("\n")[:2] == [" " * 20 + "GNU GENERAL PUBLIC LICENSE", " " * 23 + "Version 3, 29 June 2007"]
+    assert "END OF TERMS AND CONDITIONS" in text
+    description = (DATASET / "description.html").read_text(encoding="utf-8")
+    for document in (README[README.index("## License"):], description):
+        assert "GPL-3.0-or-later" in document and "LICENSE-GPL-3.0.txt" in document
+
+
 @pytest.mark.parametrize("name", RUNS)
 def test_the_table_of_the_runs_gives_the_values_of_run_info(name: str) -> None:
     run = RUNS[name]

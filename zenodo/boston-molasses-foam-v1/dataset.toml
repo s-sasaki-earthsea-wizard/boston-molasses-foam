@@ -9,6 +9,9 @@ repository = "https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam"
 [documents]
 run_info = "run-info.json"
 
+[documents.extra]   # the license of the input dictionaries inside the archives
+"LICENSE-GPL-3.0.txt" = "../../solver/interThermalFoam/COPYING"
+
 [defaults]
 include = [
     "0.orig/**", "constant/**", "system/**", "GEOMETRY", "REVISION", "log.*",
