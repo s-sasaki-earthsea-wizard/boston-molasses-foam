@@ -1,0 +1,88 @@
+# The dataset of the Boston molasses flood runs (tool: zenodo-dataset-publisher).
+# Sources are below --root, the directory that holds the case-* directories.
+[dataset]
+name = "boston-molasses-foam"
+version = "1.0.0"
+mtime_utc = "2026-12-27T00:00:00Z"
+repository = "https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam"
+
+[documents]
+run_info = "run-info.json"
+
+[defaults]
+include = [
+    "0.orig/**", "constant/**", "system/**", "GEOMETRY", "REVISION", "log.*",
+    "postProcessing/fieldMinMax/**",
+    "0/**",                                     # initial fields and cell centres
+    "[0-9]*/alpha.water.gz", "[0-9]*/U.gz", "[0-9]*/T.gz", "[0-9]*/p_rgh.gz",
+]
+exclude = ["[0-9]*/uniform/**"]
+require = [
+    "constant/transportProperties", "constant/polyMesh/points.gz", "constant/polyMesh/boundary",
+    "system/controlDict", "0/Cx.gz", "0/Cy.gz", "log.blockMesh",
+]
+last_line = { "log.interThermalFoam.*" = "End" }   # refuses a run that did not finish
+
+# Steps 1-4: the first 20 s
+[[archive]]
+source = "case-step1"
+[[archive]]
+source = "case-step2"
+[[archive]]
+source = "case-step3"
+[[archive]]
+source = "case-step4-low"
+[[archive]]
+source = "case-step4-central"
+[[archive]]
+source = "case-step4-high"
+[[archive]]
+source = "case-step4-central-dx025"
+
+# Step 5: spreading, 600 s
+[[archive]]
+source = "case-step5-low"
+[[archive]]
+source = "case-step5-central"
+[[archive]]
+source = "case-step5-high"
+[[archive]]
+source = "case-step5-central-coarse"
+
+# The real tank, 600 s, first cell 0.05 m
+[[archive]]
+source = "case-tank-wedge-low-dy50-600s"
+[[archive]]
+source = "case-tank-wedge-central-dy50-600s"
+[[archive]]
+source = "case-tank-wedge-high-dy50-600s"
+[[archive]]
+source = "case-tank-wedge-jan-sharp-exp2-dy50-600s"
+[[archive]]
+source = "case-tank-wedge-jan-sharp-est-dy50-600s"
+[[archive]]
+source = "case-tank-wedge-jul-bs78-dy50-600s"
+[[archive]]
+source = "case-tank-wedge-jul-andrade-dy50-600s"
+[[archive]]
+source = "case-tank-slice-central-dy50-600s"
+[[archive]]
+source = "case-tank-slice-high-dy50-600s"
+[[archive]]
+source = "case-tank-slice-jan-sharp-exp2-dy50-600s"
+
+# Mesh checks of the real tank; the last one has a first cell of 2 mm
+[[archive]]
+source = "case-tank-wedge-central-dy50-dx025"
+[[archive]]
+source = "case-tank-wedge-jan-sharp-exp2-dy50-dx025"
+[[archive]]
+source = "case-tank-wedge-central"
+
+# Reruns written every 0.02 s (tank) and 0.04 s (Step 2) for the animations
+[[archive]]
+source = "case-anim-step2"
+[[archive]]
+source = "case-tank-wedge-central-dy50-anim30"
+[[archive]]
+source = "case-tank-wedge-jan-sharp-exp2-dy50-anim30"

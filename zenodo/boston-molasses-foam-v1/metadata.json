@@ -1,0 +1,37 @@
+{
+  "upload_type": "dataset",
+  "title": "The Boston Molasses Flood as a dam break: 27 OpenFOAM runs with heat exchange and temperature-dependent viscosity",
+  "creators": [
+    {
+      "name": "Sasaki, Syota",
+      "affiliation": "Earthsea Wizard Tech Lab",
+      "orcid": "0009-0006-4124-2649"
+    }
+  ],
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "version": "1.0.0",
+  "language": "eng",
+  "keywords": [
+    "Boston Molasses Flood",
+    "dam break",
+    "gravity current",
+    "viscous flow",
+    "volume of fluid",
+    "OpenFOAM",
+    "interFoam",
+    "computational fluid dynamics"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/tree/dataset-v1.0.0",
+      "relation": "isSupplementedBy",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "10.1017/S0022112082001797",
+      "relation": "references",
+      "resource_type": "publication-article"
+    }
+  ]
+}

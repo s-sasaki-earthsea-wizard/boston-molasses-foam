@@ -1,0 +1,501 @@
+{
+  "solver": {
+    "name": "interThermalFoam",
+    "source": "solver/interThermalFoam of the repository",
+    "openfoam": "v2312 (OpenCFD), build _c39a0f64-20231220",
+    "docker_image": "opencfd/openfoam-dev:2312",
+    "note": "The solver sources have been the same since the first commit, 16efd6d; the license lines added on 2026-12-28 are comments."
+  },
+  "execution": {
+    "machine": "Linux host with 16 cores",
+    "processes_per_run": 1,
+    "cpu_time_source": "last ExecutionTime of the solver log",
+    "started_source": "header of the solver log (container clock, UTC)"
+  },
+  "revisions": {
+    "revision": "commit in the REVISION file of the run, written when it was prepared; null for the runs from before that file existed",
+    "inputs_match_revision": "for those runs: a commit whose set_step.sh gives the same dictionaries and initial fields, byte for byte, with inputs_match_settings; the runs were started from the working tree shortly before or after it"
+  },
+  "runs": {
+    "case-step1": {
+      "step": 1,
+      "geometry": "block",
+      "liquid": "water",
+      "viscosity_variant": "none",
+      "mu0_Pa_s": 0.001002,
+      "cells_xy": [
+        360,
+        40
+      ],
+      "end_time_s": 20.0,
+      "write_interval_s": 0.5,
+      "written_times": 41,
+      "started_utc": "2026-11-27T10:50:34Z",
+      "cpu_time_s": 56.41,
+      "revision": null,
+      "inputs_match_revision": "c4c0bd612baa514086ef3a445ea0d9182fa589a1"
+    },
+    "case-step2": {
+      "step": 2,
+      "geometry": "block",
+      "liquid": "water",
+      "viscosity_variant": "none",
+      "mu0_Pa_s": 0.001002,
+      "cells_xy": [
+        360,
+        40
+      ],
+      "end_time_s": 20.0,
+      "write_interval_s": 0.5,
+      "written_times": 41,
+      "started_utc": "2026-11-27T10:50:34Z",
+      "cpu_time_s": 62.68,
+      "revision": null,
+      "inputs_match_revision": "c4c0bd612baa514086ef3a445ea0d9182fa589a1"
+    },
+    "case-step3": {
+      "step": 3,
+      "geometry": "block",
+      "liquid": "water",
+      "viscosity_variant": "none",
+      "mu0_Pa_s": 0.001002,
+      "cells_xy": [
+        360,
+        40
+      ],
+      "end_time_s": 20.0,
+      "write_interval_s": 0.5,
+      "written_times": 41,
+      "started_utc": "2026-11-27T10:50:34Z",
+      "cpu_time_s": 62.22,
+      "revision": null,
+      "inputs_match_revision": "c4c0bd612baa514086ef3a445ea0d9182fa589a1"
+    },
+    "case-step4-low": {
+      "step": 4,
+      "geometry": "block",
+      "liquid": "molasses",
+      "viscosity_variant": "low",
+      "mu0_Pa_s": 20.0,
+      "cells_xy": [
+        360,
+        40
+      ],
+      "end_time_s": 20.0,
+      "write_interval_s": 0.5,
+      "written_times": 41,
+      "started_utc": "2026-11-27T10:50:34Z",
+      "cpu_time_s": 58.32,
+      "revision": null,
+      "inputs_match_revision": "c4c0bd612baa514086ef3a445ea0d9182fa589a1"
+    },
+    "case-step4-central": {
+      "step": 4,
+      "geometry": "block",
+      "liquid": "molasses",
+      "viscosity_variant": "central",
+      "mu0_Pa_s": 55.0,
+      "cells_xy": [
+        360,
+        40
+      ],
+      "end_time_s": 20.0,
+      "write_interval_s": 0.5,
+      "written_times": 41,
+      "started_utc": "2026-11-27T10:50:34Z",
+      "cpu_time_s": 55.77,
+      "revision": null,
+      "inputs_match_revision": "c4c0bd612baa514086ef3a445ea0d9182fa589a1"
+    },
+    "case-step4-high": {
+      "step": 4,
+      "geometry": "block",
+      "liquid": "molasses",
+      "viscosity_variant": "high",
+      "mu0_Pa_s": 200.0,
+      "cells_xy": [
+        360,
+        40
+      ],
+      "end_time_s": 20.0,
+      "write_interval_s": 0.5,
+      "written_times": 41,
+      "started_utc": "2026-11-27T10:50:34Z",
+      "cpu_time_s": 49.35,
+      "revision": null,
+      "inputs_match_revision": "c4c0bd612baa514086ef3a445ea0d9182fa589a1"
+    },
+    "case-step4-central-dx025": {
+      "step": 4,
+      "geometry": "block",
+      "liquid": "molasses",
+      "viscosity_variant": "central",
+      "mu0_Pa_s": 55.0,
+      "cells_xy": [
+        720,
+        80
+      ],
+      "end_time_s": 20.0,
+      "write_interval_s": 0.5,
+      "written_times": 41,
+      "started_utc": "2026-11-27T10:50:34Z",
+      "cpu_time_s": 418.39,
+      "revision": null,
+      "inputs_match_revision": "c4c0bd612baa514086ef3a445ea0d9182fa589a1",
+      "inputs_match_settings": "blockMeshDict with 720 x 80 instead of 360 x 40 cells"
+    },
+    "case-step5-low": {
+      "step": 5,
+      "geometry": "block",
+      "liquid": "molasses",
+      "viscosity_variant": "low",
+      "mu0_Pa_s": 20.0,
+      "cells_xy": [
+        800,
+        114
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 1.0,
+      "written_times": 601,
+      "started_utc": "2026-11-27T23:46:19Z",
+      "cpu_time_s": 7157.65,
+      "revision": null,
+      "inputs_match_revision": "7fa80480e92b645449df701c7fea7a8415c8c53f",
+      "inputs_match_settings": "END_TIME=600",
+      "case_name_in_log": "case-step5-low-600s"
+    },
+    "case-step5-central": {
+      "step": 5,
+      "geometry": "block",
+      "liquid": "molasses",
+      "viscosity_variant": "central",
+      "mu0_Pa_s": 55.0,
+      "cells_xy": [
+        800,
+        114
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 1.0,
+      "written_times": 601,
+      "started_utc": "2026-11-27T23:46:30Z",
+      "cpu_time_s": 6335.92,
+      "revision": null,
+      "inputs_match_revision": "7fa80480e92b645449df701c7fea7a8415c8c53f",
+      "inputs_match_settings": "END_TIME=600",
+      "case_name_in_log": "case-step5-central-600s"
+    },
+    "case-step5-high": {
+      "step": 5,
+      "geometry": "block",
+      "liquid": "molasses",
+      "viscosity_variant": "high",
+      "mu0_Pa_s": 200.0,
+      "cells_xy": [
+        800,
+        114
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 1.0,
+      "written_times": 601,
+      "started_utc": "2026-11-27T23:46:30Z",
+      "cpu_time_s": 5845.13,
+      "revision": null,
+      "inputs_match_revision": "7fa80480e92b645449df701c7fea7a8415c8c53f",
+      "inputs_match_settings": "END_TIME=600",
+      "case_name_in_log": "case-step5-high-600s"
+    },
+    "case-step5-central-coarse": {
+      "step": 5,
+      "geometry": "block",
+      "liquid": "molasses",
+      "viscosity_variant": "central",
+      "mu0_Pa_s": 55.0,
+      "cells_xy": [
+        400,
+        57
+      ],
+      "end_time_s": 120.0,
+      "write_interval_s": 1.0,
+      "written_times": 121,
+      "started_utc": "2026-11-27T11:19:29Z",
+      "cpu_time_s": 281.18,
+      "revision": null,
+      "inputs_match_revision": "7fa80480e92b645449df701c7fea7a8415c8c53f",
+      "inputs_match_settings": "MESH_REFINE=0.5 END_TIME=120"
+    },
+    "case-tank-wedge-low-dy50-600s": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "low",
+      "mu0_Pa_s": 20.0,
+      "cells_xy": [
+        394,
+        123
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-11T08:08:40Z",
+      "cpu_time_s": 12947.76,
+      "revision": "e81e985069d0dfa9f18a0ad24dcf7d9dd0b82f2f"
+    },
+    "case-tank-wedge-central-dy50-600s": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "central",
+      "mu0_Pa_s": 55.0,
+      "cells_xy": [
+        394,
+        123
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-11T08:08:40Z",
+      "cpu_time_s": 12273.17,
+      "revision": "e81e985069d0dfa9f18a0ad24dcf7d9dd0b82f2f"
+    },
+    "case-tank-wedge-high-dy50-600s": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "high",
+      "mu0_Pa_s": 200.0,
+      "cells_xy": [
+        394,
+        123
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-11T08:08:40Z",
+      "cpu_time_s": 11426.13,
+      "revision": "e81e985069d0dfa9f18a0ad24dcf7d9dd0b82f2f"
+    },
+    "case-tank-wedge-jan-sharp-exp2-dy50-600s": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "jan-sharp-exp2",
+      "mu0_Pa_s": 3.7,
+      "cells_xy": [
+        394,
+        123
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-14T08:23:31Z",
+      "cpu_time_s": 11649.42,
+      "revision": "f2946357d40fa76d7f577ec24951d17908a6383d"
+    },
+    "case-tank-wedge-jan-sharp-est-dy50-600s": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "jan-sharp-est",
+      "mu0_Pa_s": 6.0,
+      "cells_xy": [
+        394,
+        123
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-14T08:23:31Z",
+      "cpu_time_s": 11808.62,
+      "revision": "f2946357d40fa76d7f577ec24951d17908a6383d"
+    },
+    "case-tank-wedge-jul-bs78-dy50-600s": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "jul-bs78",
+      "mu0_Pa_s": 8.0,
+      "cells_xy": [
+        394,
+        123
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-14T08:23:30Z",
+      "cpu_time_s": 11704.99,
+      "revision": "f2946357d40fa76d7f577ec24951d17908a6383d"
+    },
+    "case-tank-wedge-jul-andrade-dy50-600s": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "jul-andrade",
+      "mu0_Pa_s": 6.7,
+      "cells_xy": [
+        394,
+        123
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-14T08:23:31Z",
+      "cpu_time_s": 11038.14,
+      "revision": "f2946357d40fa76d7f577ec24951d17908a6383d"
+    },
+    "case-tank-slice-central-dy50-600s": {
+      "step": 5,
+      "geometry": "slice",
+      "liquid": "molasses",
+      "viscosity_variant": "central",
+      "mu0_Pa_s": 55.0,
+      "cells_xy": [
+        788,
+        123
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-11T08:08:41Z",
+      "cpu_time_s": 12782.4,
+      "revision": "e81e985069d0dfa9f18a0ad24dcf7d9dd0b82f2f"
+    },
+    "case-tank-slice-high-dy50-600s": {
+      "step": 5,
+      "geometry": "slice",
+      "liquid": "molasses",
+      "viscosity_variant": "high",
+      "mu0_Pa_s": 200.0,
+      "cells_xy": [
+        788,
+        123
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-26T06:44:47Z",
+      "cpu_time_s": 5429.1,
+      "revision": "4828163c7f021fe0a07b23617a171f5ba1c668ba"
+    },
+    "case-tank-slice-jan-sharp-exp2-dy50-600s": {
+      "step": 5,
+      "geometry": "slice",
+      "liquid": "molasses",
+      "viscosity_variant": "jan-sharp-exp2",
+      "mu0_Pa_s": 3.7,
+      "cells_xy": [
+        788,
+        123
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-26T06:44:47Z",
+      "cpu_time_s": 6638.15,
+      "revision": "4828163c7f021fe0a07b23617a171f5ba1c668ba"
+    },
+    "case-tank-wedge-central-dy50-dx025": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "central",
+      "mu0_Pa_s": 55.0,
+      "cells_xy": [
+        788,
+        123
+      ],
+      "end_time_s": 60.0,
+      "write_interval_s": 0.5,
+      "written_times": 121,
+      "started_utc": "2026-12-13T16:07:22Z",
+      "cpu_time_s": 5670.38,
+      "revision": "bdf462507f0502e7172df0ba5ec6f64413474efd"
+    },
+    "case-tank-wedge-jan-sharp-exp2-dy50-dx025": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "jan-sharp-exp2",
+      "mu0_Pa_s": 3.7,
+      "cells_xy": [
+        788,
+        123
+      ],
+      "end_time_s": 60.0,
+      "write_interval_s": 0.5,
+      "written_times": 121,
+      "started_utc": "2026-12-14T08:23:31Z",
+      "cpu_time_s": 13626.05,
+      "revision": "f2946357d40fa76d7f577ec24951d17908a6383d"
+    },
+    "case-tank-wedge-central": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "central",
+      "mu0_Pa_s": 55.0,
+      "cells_xy": [
+        394,
+        136
+      ],
+      "end_time_s": 600.0,
+      "write_interval_s": 0.5,
+      "written_times": 1201,
+      "started_utc": "2026-12-11T02:10:54Z",
+      "cpu_time_s": 32947.51,
+      "revision": "20729881d2a377c9ea5add9177c44985d8645747"
+    },
+    "case-anim-step2": {
+      "step": 2,
+      "geometry": "block",
+      "liquid": "water",
+      "viscosity_variant": "none",
+      "mu0_Pa_s": 0.001002,
+      "cells_xy": [
+        360,
+        40
+      ],
+      "end_time_s": 15.0,
+      "write_interval_s": 0.04,
+      "written_times": 376,
+      "started_utc": "2026-11-27T08:14:19Z",
+      "cpu_time_s": 104.99,
+      "revision": null,
+      "inputs_match_revision": "9ab33b2d57c9718d7588b07bd9428492a2e86fc8",
+      "inputs_match_settings": "ANIM_END=15, ANIM_WRITE=0.04"
+    },
+    "case-tank-wedge-central-dy50-anim30": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "central",
+      "mu0_Pa_s": 55.0,
+      "cells_xy": [
+        394,
+        123
+      ],
+      "end_time_s": 30.0,
+      "write_interval_s": 0.02,
+      "written_times": 1501,
+      "started_utc": "2026-12-15T13:35:50Z",
+      "cpu_time_s": 2463.53,
+      "revision": "b74bdf4f373dc362bf5b451a4ec9930e65a1df23"
+    },
+    "case-tank-wedge-jan-sharp-exp2-dy50-anim30": {
+      "step": 5,
+      "geometry": "wedge",
+      "liquid": "molasses",
+      "viscosity_variant": "jan-sharp-exp2",
+      "mu0_Pa_s": 3.7,
+      "cells_xy": [
+        394,
+        123
+      ],
+      "end_time_s": 30.0,
+      "write_interval_s": 0.02,
+      "written_times": 1501,
+      "started_utc": "2026-12-15T13:35:50Z",
+      "cpu_time_s": 2941.84,
+      "revision": "b74bdf4f373dc362bf5b451a4ec9930e65a1df23"
+    }
+  }
+}
