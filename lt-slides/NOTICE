@@ -9,8 +9,18 @@ Copyright 2026 Syota Sasaki
 
 The slide styles, scripts and documents that come from lt-slide-template
 are licensed under the Apache License, Version 2.0, or (at your option)
-any later version. See LICENSE. The license covers those parts only,
-not the rest of boston-molasses-foam.
+any later version. See LICENSE.
+
+Written for this talk, and licensed under the Creative Commons Attribution
+4.0 International License (CC BY 4.0), see
+https://creativecommons.org/licenses/by/4.0/:
+  - the text of the slides in slides-jp/index.html, and README.md
+  - the figures and animations in slides-jp/assets/figures and
+    slides-jp/assets/results
+Copyright 2026 Syota Sasaki
+
+The section "License" of the README of boston-molasses-foam gives the
+licenses of the rest of that repository.
 
 The parts listed below are third-party works and keep their own terms.
 
@@ -60,7 +70,7 @@ Images (slides-jp/assets/images/)
 title.jpg, the cover art of this talk, was generated with an
 image-generation AI for the speaker. The other images (icon_circle.png
 and qrcode.png) are samples carried over from earlier talks. None of
-these images is covered by the license above.
+these images is covered by the licenses above.
 
 --------------------------------------------------------------------------
 Photo of the aftermath (slides-jp/assets/images/molasses-flood-tank-scale.png)
@@ -81,7 +91,7 @@ from its runs. front-speed.svg, leg-drag.svg and spread.gif in
 slides-jp/assets/figures are drawn from the same runs by its
 post/talk_figures.py and post/spread.py. setup.svg there is a copy of
 images/overview/setup.svg of the boston-molasses-foam wiki at commit
-1c73a347bb9dc2310499c80af99c9d7507ca8523. They are not covered by the
-license above. The data and the works they draw on are credited in the
-section "Data credits" of the README of boston-molasses-foam, and on the
-source slides (出典) of the appendix.
+1c73a347bb9dc2310499c80af99c9d7507ca8523. They are licensed under
+CC BY 4.0, as stated above. The data and the works they draw on keep their
+own terms; they are credited in the section "Data credits" of the README of
+boston-molasses-foam, and on the source slides (出典) of the appendix.

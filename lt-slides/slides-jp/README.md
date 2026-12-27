@@ -95,5 +95,6 @@ make update-reveal
 
 ## LICENSE
 
-スライドのスタイル、スクリプト、文書は [Apache License 2.0](../LICENSE)、またはそれ以降の版。
-第三者の著作物 (reveal.js、フォント、画像) の条件はリポジトリ直下の [NOTICE](../NOTICE) を参照。
+テンプレートから来たスタイル、スクリプト、文書は [Apache License 2.0](../LICENSE)、またはそれ以降の版。
+スライドの本文 (`index.html` の文章) と、図 (`assets/figures`、`assets/results`) は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+第三者の著作物 (reveal.js、フォント、写真) と、どのライセンスもかからない画像はリポジトリ直下の [NOTICE](../NOTICE) を参照。
