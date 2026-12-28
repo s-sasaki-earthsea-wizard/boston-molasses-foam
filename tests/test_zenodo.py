@@ -42,6 +42,11 @@ def test_the_version_is_the_same_everywhere() -> None:
     assert links and set(links) == {tag}
 
 
+def test_the_record_names_the_repository() -> None:
+    # The field "Repository URL" of the web form
+    assert METADATA["custom"] == {"code:codeRepository": CONFIG["dataset"]["repository"]}
+
+
 def test_the_text_of_the_gpl_is_on_the_record() -> None:
     extra = CONFIG["documents"]["extra"]
     assert list(extra) == ["LICENSE-GPL-3.0.txt"]
