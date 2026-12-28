@@ -34,5 +34,7 @@ The rules for writing the slides (size, chapters, parts, math in Markdown, the c
 ## Origin and license
 
 This directory comes from [lt-slide-template](https://github.com/s-sasaki-earthsea-wizard/lt-slide-template) at commit `811d0cffb8994fed0600fe9b8f001eb8bf34d4ed`, without its history.
-The parts from the template are under the Apache License 2.0 ([LICENSE](LICENSE)), which does not extend to the rest of this repository; reveal.js and the fonts keep their own licenses.
-See [NOTICE](NOTICE), and [Data credits](../README.md#data-credits) for the data the figures draw on.
+The parts from the template are under the Apache License 2.0 ([LICENSE](LICENSE)).
+The text of the slides and the figures of the talk are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+reveal.js, the fonts and the photo keep their own licenses, and the other images in `slides-jp/assets/images` are not covered by any of these.
+See [NOTICE](NOTICE), [License](../README.md#license) for the rest of this repository, and [Data credits](../README.md#data-credits) for the data the figures draw on.

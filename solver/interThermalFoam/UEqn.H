@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
     // Laminar momentum equation with the variable mixture viscosity muEff
     // (same stress form as the Stokes laminar model's divDevRhoReff).
     // Foam::T() is qualified because the temperature field is also named T.

@@ -14,7 +14,7 @@ boston-molasses-foam の計算を話す、VRChat 物理学集会のトークの�
 - 模式図 `slides-jp/assets/figures/setup.svg` (今のスライドでは使っていない) は wiki の `images/overview/setup.svg` (1c73a347bb9dc2310499c80af99c9d7507ca8523) の写し。wiki で直したら写し直す
 - 災害の写真 `slides-jp/assets/images/molasses-flood-tank-scale.png` は Wikimedia Commons の CC BY-SA 4.0 (Jacione)。元のファイルのまま使い、切り抜きや加工をしない (翻案になると継承の条件がかかる)
 - 出典は親の README の Data credits を一次情報とし、スライドの出典 (Appendix) と `NOTICE` にも書く
-- `LICENSE` (Apache-2.0) はテンプレートから来た部分にだけかかる (`NOTICE`)
+- `LICENSE` (Apache-2.0) はテンプレートから来た部分にかかる。スライドの本文と図 (`assets/figures`、`assets/results`) は CC BY 4.0 (`NOTICE`)。リポジトリ全体の分け方は親の README の License
 
 ## 言語設定
 

@@ -24,6 +24,9 @@ case/*.foam
 # Frames and videos of make cooling-anim (may be a symlink as well)
 /anim-*
 
+# Package of make zenodo-package (may be a symlink as well)
+/dist
+
 # Python environment of post/ (uv)
 .venv/
 __pycache__/

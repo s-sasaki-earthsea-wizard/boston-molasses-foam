@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 {
     // Static-mesh variant of interFoam's pEqn.H (no MRF, no mesh motion)
     volScalarField rAU("rAU", 1.0/UEqn.A());
