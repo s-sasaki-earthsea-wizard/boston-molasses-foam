@@ -33,5 +33,8 @@
       "relation": "references",
       "resource_type": "publication-article"
     }
-  ]
+  ],
+  "custom": {
+    "code:codeRepository": "https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam"
+  }
 }
