@@ -18,7 +18,7 @@
 # or set ZENODO_OUT.
 # -----------------------------------------------------------------------------
 
-ZENODO_VERSION ?= v0.2.0
+ZENODO_VERSION ?= v0.2.1
 ZENODO_DATASET ?= boston-molasses-foam-v1
 ZENODO_ROOT    ?= .
 ZENODO_OUT     ?= dist/zenodo/$(ZENODO_DATASET)
