@@ -125,10 +125,15 @@ services:
 
 ### Dataset on Zenodo
 
-The output of 27 runs is prepared for [Zenodo](https://zenodo.org/): Steps 1–5,
-the real tank, its mesh checks and the dense reruns for the animations. It is
-not published yet (#28). `zenodo/boston-molasses-foam-v1/` says which files go
-into it (`dataset.toml`) and holds the
+The output of 27 runs is on Zenodo:
+[doi:10.5281/zenodo.25768998](https://doi.org/10.5281/zenodo.25768998)
+(version 1.0.0, 30.8 GB, CC BY 4.0 except the
+[dictionaries in its archives](#license)). It holds Steps 1–5, the real tank,
+its mesh checks and the dense reruns for the animations, one tar per run.
+Please cite that DOI when you use the data.
+
+`zenodo/boston-molasses-foam-v1/` says which files go into it
+(`dataset.toml`) and holds the
 [README of the record](zenodo/boston-molasses-foam-v1/README.md), its metadata
 and the revision, settings and CPU time of every run (`run-info.json`).
 Packaging and upload are done by
@@ -145,7 +150,9 @@ make zenodo-draft                                   # on the sandbox; ZENODO_ENV
 make zenodo-publish ZENODO_ENV=production CONFIRM=<id> SUMS_SHA256=<sha256>   # cannot be undone
 ```
 
-Tag the packaged commit `dataset-v1.0.0`: the record links to that tag.
+Version 1.0.0 was packaged at the tag
+[`dataset-v1.0.0`](https://github.com/s-sasaki-earthsea-wizard/boston-molasses-foam/tree/dataset-v1.0.0),
+which the record links to.
 
 ## Layout
 
